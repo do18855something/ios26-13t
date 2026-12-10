@@ -1,0 +1,76 @@
+name: ios26-13t
+
+# 在 GitHub Actions 上编一加 13T 的 iOS 26（iPadOS 26.5.2 / 23F84）
+# 前提：把本目录所在的仓库（含 overlay/ 与 termux-build.sh）推到你的 GitHub，
+#       然后在仓库页面 Settings → Actions 允许 workflow，手动 Run workflow。
+# 公开仓库免费且不计分钟数；私有仓库走每月 2000 分钟额度，一次约 60~90 分钟。
+
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: 'all / toolchain / kernel / package'
+        default: 'all'
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 宿主依赖
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            git curl wget patch flex bison bzip2 cpio rsync unzip xxd bsdextrautils \
+            cmake ninja-build python3 python3-dev clang lld llvm-dev libclang-dev \
+            libssl-dev zlib1g-dev libbsd-dev uuid-dev device-tree-compiler unifdef mtools tcsh
+
+      - name: 源码 + 本地 overlay
+        run: |
+          export WORK=$PWD/work
+          mkdir -p $WORK
+          git clone --depth 1 https://github.com/UniXNU/UniXNU.git $WORK/UniXNU
+          git clone --depth 1 https://github.com/IssacL04/UniXNU-Pagani_SM8750.git $WORK/Pagani
+          git clone --depth 1 https://github.com/IssacL04/UniXNU-Pagani-Drivers.git $WORK/drivers
+          git clone --depth 1 https://github.com/UniXNU/uefi-sheng.git $WORK/uefi
+          mkdir -p $WORK/Pagani/modules && cp -a $WORK/drivers $WORK/Pagani/modules/Pagani
+          # overlay：board.toml（含 26 覆盖）、26 补丁序列、12377 版 SoC 补丁、框架缺的构建脚本
+          cp -a overlay/Pagani/. $WORK/Pagani/
+          cp -a overlay/UniXNU/. $WORK/UniXNU/
+          echo "WORK=$WORK" >> $GITHUB_ENV
+
+      - name: 工具链
+        if: inputs.stage == 'all' || inputs.stage == 'toolchain'
+        run: |
+          chmod +x termux-build.sh
+          JOBS=$(nproc) WORK=$WORK ./termux-build.sh toolchain
+
+      - name: 内核
+        if: inputs.stage == 'all' || inputs.stage == 'kernel'
+        run: |
+          JOBS=$(nproc) WORK=$WORK ./termux-build.sh kernel
+
+      - name: payload / boot.img
+        if: inputs.stage == 'all' || inputs.stage == 'package'
+        continue-on-error: true
+        run: |
+          JOBS=$(nproc) WORK=$WORK ./termux-build.sh package
+
+      - name: 收集产物
+        if: always()
+        run: |
+          mkdir -p out
+          find $WORK/UniXNU/out -name 'kernel.macho' -o -name 'boot.img' -o -name 'SILICIUM_UEFI.fd' \
+            -o -name 'payload.json' 2>/dev/null | while read -r f; do
+              cp -v "$f" out/ 2>/dev/null || true
+            done
+          ls -l out || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios26-13t
+          path: out/
+          if-no-files-found: warn
