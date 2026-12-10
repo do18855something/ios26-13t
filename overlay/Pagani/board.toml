@@ -1,0 +1,286 @@
+schema_version = 2
+
+[board]
+name = "oneplus13t"
+soc = "SM8750"
+soc_source = "sm8750"
+os_profile = "ipados-17.7.11-21H461"
+description = "OnePlus 13T PKX110: Stage 7 early userspace and CPU display"
+kit = "oneplus13t"
+
+[ipsw]
+fetch = ["AppleLogo", "KernelCache", "DeviceTree", "StaticTrustCache", "Cryptex1,SystemTrustCache"]
+
+[ipsw.sha256]
+"applelogo@2732~ipad.im4p" = "de55e7b7a4eff459118f8a4ec9af79b017cfdbfec4c5b079346e414c68ff1fba"
+
+[components]
+include = ["BootProgress", "NativeAES", "NativeKeyStoreEvents", "NativeMobileDisplay", "NativeRamBlock", "NativeUfs", "NativeVirtioBlock", "PaganiArmCpu", "PaganiArmDTPlatform", "PaganiDarwinBoot", "ShengPlatformPower", "Stage7Probe", "NativePrelink", "PaganiVerifiedRoot", "Sm8750Platform", "PaganiInput", "PaganiPanel", "QcomGeniSpi"]
+
+[kernel]
+config_fragments = ["arch:configs/common.config", "soc:configs/sm8750.config", "os:configs/ipados.config"]
+patch_series = ["arch:patches/xnu/series", "soc:patches/xnu/series", "os:patches/xnu/pagani-series", "device:patches/xnu/series"]
+defconfig = "oneplus13t_defconfig"
+archives = [
+  "build-corecrypto-14.py",
+  "build-corecrypto-14.py --namespace",
+  "build-libpthread-kernel.py",
+  "component:PaganiArmCpu",
+  "component:NativeAES",
+  "component:NativeUfs",
+  "build-ufs-storage-bindings.py --kernelcache ../../../../ipsw/21H461/kernelcache.decompressed",
+  "component:NativeVirtioBlock",
+  "component:NativeRamBlock",
+  "component:ShengPlatformPower",
+  "build-pagani-verified-root-probe.py --component os --include-systemos",
+  "component:NativeMobileDisplay"
+]
+
+[kernel.prelink]
+tool = "kits/NativePrelink/emit_prelink.py"
+kernel = "build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837/mach.development.bcm2837.unstripped.noctf"
+kernelcache_sha256 = "f18b4df865405f2a287b84977d7aca745e056d656d9fc9df1662970ce2969de7"
+slide = "-0x1000000"
+early_security_init = "com.apple.driver.AppleMobileFileIntegrity=0xfffffff005ab4ae0"
+roots = [
+  "com.apple.iokit.IOStorageFamily", "com.apple.filesystems.apfs",
+  "com.apple.driver.AppleMobileFileIntegrity", "com.apple.kext.CoreTrust",
+  "com.apple.security.sandbox", "com.apple.driver.ApplePMGR",
+  "com.apple.AppleFSCompression.AppleFSCompressionTypeZlib",
+  "com.apple.iokit.IOSurface", "com.apple.iokit.IOMobileGraphicsFamily",
+  "com.apple.iokit.IOHIDFamily", "com.apple.iokit.IOHIDEventDriver",
+]
+
+[payload]
+skip_setup_tool = "scripts/seed-data-skip-setup.py"
+skip_setup_args = ["--no-auto-dim"]
+volume = "UNIXNU13T"
+size_mib = 160
+loader = "firmware"
+title = "OnePlus 13T Stage 7: early userspace"
+dram_size = "0x180000000"
+timeout = 10
+kernel_args = ["-v", "serial=0", "debug=0x14e", "cpus=8", "sheng-smp=1", "sheng-smp-gic=1", "armcpu-self-ipi=1", "kt_fixed_zones=240", "native-ufs-root=1", "native-ufs-diagnostics=1", "sheng-pmgr=2", "offline-apfs-load=1", "startup_debug=0", "-no_corpses", "sheng-vsync=60", "sheng-vsync-fixed=1", "offline-mobile-graphics-load=1", "offline-legacy-register=1", "offline-legacy-phase=4", "offline-legacy-gop=1", "offline-legacy-pm=1", "offline-legacy-validate=1", "offline-legacy-transfer=1", "offline-legacy-cpu-present=1", "offline-key-events=1", "sheng-aks=1", "pagani-buttons=1", "pagani-touch=1", "pagani-panel=1", "pagani-platform-status=1"]
+trust_cache_sha256 = ["7416ca4f8377146626bb284e2133c76bee6cb4e3ee0af5d648b186235a7323a7"]
+
+[payload.adt]
+ipad_identity = true
+unique_chip_id = "required"
+chip_id = "0x8011"
+packed_data_ramdisk = true
+owned_memory_size = "0x100000000"
+# OS IOMedia UUID confirmed by the mode 12 hardware report.
+root_match_volume_uuid = "04769D26-2CA0-4825-B443-E2E5F88300F2"
+
+[bootimg]
+# This ABL loads init_boot's ramdisk even during fastboot boot.
+embed_payload = true
+
+# PKX110 primary and backup GPT read back on 2026-10-22: 64 GiB on LUN 0.
+# The output filename remains userdata-root.img; deployment targets unixnu only.
+[userdata]
+partition = "unixnu"
+first_lba = 44928768
+last_lba = 61705983
+lba_bytes = 4096
+windows = [
+  { name = "OS", component = "OS" },
+  { name = "SystemOS", component = "Cryptex1,SystemOS" },
+]
+
+[firmware]
+# 改用公开的 UniXNU/uefi-sheng 里的 paganiPkg（OnePlus 13T/13s 平台）
+patches = []
+config = "pagani"
+dsc = "Platforms/OnePlus/paganiPkg/pagani.dsc"
+fd = "Build/paganiPkg/{target}_CLANGPDB/FV/SILICIUM_UEFI.fd"
+submodules = [
+  "Binaries",
+  "Common/Mu",
+  "Common/Mu_OEM_Sample",
+  "Silicon/Silicium/OpensslPkg/Library/OpensslLib/openssl",
+]
+packages = [
+  "{uefi}",
+  "{uefi}/Platforms/OnePlus",
+  "{tree}/package",
+  "{tree}/kits",
+  "{tree}/drivers/PaganiDarwinBoot",
+  "{edk2}",
+  "{uefi}/Common/Mu",
+  "{uefi}/Common/Mu_OEM_Sample",
+  "{uefi}/Silicon/Qualcomm",
+  "{uefi}/Silicon/Silicium",
+]
+
+[firmware.defines]
+DEVICE_MODEL = "oneplus13t"
+ENABLE_SECUREBOOT = "1"
+MEMORY_PROTECTION = "TRUE"
+SHIP_MODE = "FALSE"
+BUILDID_STRING = "oneplus13t-xnu-early-progress-20261021"
+
+[device_tree]
+source = "device:dts/oneplus13t.dts"
+include_dirs = ["soc:dts"]
+
+[adt.chosen.u32]
+display-scale = 2
+display-rotation = 0
+
+[adt.defaults.u32]
+sleep-disabled = 1
+
+[adt.product.string]
+model = "PKX110"
+
+[adt.product.u32]
+thin-bezel = 1
+
+[adt.buttons.string]
+compatible = "buttons"
+device_type = "buttons"
+
+[adt.buttons.strings]
+button-names = ["hold", "voldown", "volup"]
+
+[adt.buttons.u32]
+home-button-type = 2
+
+# ---- iPadOS 26 覆盖（本地试验，未实机验证）----
+[os_overrides."ipados-26.5.2-23F84".kernel.prelink]
+kernelcache_sha256 = "0f7d50ac1bfc7cdbfc3acf5ed4934b5d5abbadee243dafb8d7487ca38b445066"
+slide = "-0x1000000"
+early_security_init = "com.apple.driver.AppleMobileFileIntegrity=0xfffffe0008f13c80"
+roots = [
+  "com.apple.AppleFSCompression.AppleFSCompressionTypeZlib",
+  "com.apple.driver.AppleARMPlatform",
+  "com.apple.driver.AppleARMWatchdogTimer",
+  "com.apple.driver.AppleAudioClockLibs",
+  "com.apple.driver.AppleEffaceableStorage",
+  "com.apple.driver.AppleIISController",
+  "com.apple.driver.AppleM2ScalerCSCDriver",
+  "com.apple.driver.AppleMobileFileIntegrity",
+  "com.apple.driver.ApplePMGR",
+  "com.apple.driver.IODARTFamily",
+  "com.apple.filesystems.apfs",
+  "com.apple.iokit.CoreAnalyticsFamily",
+  "com.apple.iokit.IOAVFamily",
+  "com.apple.iokit.IOAudio2Family",
+  "com.apple.iokit.IOCECFamily",
+  "com.apple.iokit.IOCryptoAcceleratorFamily",
+  "com.apple.iokit.IOGPUFamily",
+  "com.apple.iokit.IOHDCPFamily",
+  "com.apple.iokit.IOMobileGraphicsFamily",
+  "com.apple.iokit.IOReportFamily",
+  "com.apple.iokit.IOSlowAdaptiveClockingFamily",
+  "com.apple.iokit.IOStorageFamily",
+  "com.apple.iokit.IOSurface",
+  "com.apple.kec.Libm",
+  "com.apple.kec.corecrypto",
+  "com.apple.kext.AppleMatch",
+  "com.apple.kext.CoreTrust",
+  "com.apple.security.AppleImage4",
+  "com.apple.security.sandbox",
+  "com.apple.iokit.IOHIDFamily",
+  "com.apple.iokit.IOHIDEventDriver",
+]
+
+[os_overrides."ipados-26.5.2-23F84".kernel]
+archives = [
+  "build-corecrypto-14.py",
+  "build-corecrypto-14.py --namespace",
+  "build-libpthread-kernel.py",
+  "component:PaganiArmCpu",
+  "component:NativeAES",
+  "component:NativeUfs",
+  "build-ufs-storage-bindings.py --kernelcache ../../../../ipsw/23F84/kernelcache.decompressed",
+  "component:NativeVirtioBlock",
+  "component:NativeRamBlock",
+  "component:ShengPlatformPower",
+  "build-pagani-verified-root-probe.py --component os --include-systemos",
+  "component:NativeMobileDisplay",
+]
+patch_series = [
+  "arch:patches/xnu/series",
+  "device:patches/soc-12377/series",
+  "os:patches/xnu/pagani-series",
+  "device:patches/xnu/series-26",
+]
+
+# 26 的 trustcache 换成 23F84 IPSW 里那份（boot.toml 里的 7416ca4f 是 21H461 的）
+[os_overrides."ipados-26.5.2-23F84".components]
+# 26 第一轮：只保留能编、且在 archives 里出现的组件。QcomGeniSpi 本机没有源码，
+# BootProgress/PaganiInput/PaganiPanel/Stage7Probe 等 17 时代外设驱动先不选。
+include = ["NativeAES", "NativeUfs", "NativeVirtioBlock", "NativeRamBlock",
+           "PaganiArmCpu", "PaganiDarwinBoot", "ShengPlatformPower",
+           "NativePrelink", "PaganiVerifiedRoot", "Sm8750Platform", "NativeMobileDisplay"]
+
+[os_overrides."ipados-26.5.2-23F84".payload]
+trust_cache_sha256 = [
+  "e70a385aa5677f5c27677531ca1d87f0dba164e023495313f9236c3b7a5e84bb",
+  "58960bbc4d5311b71803dbfcc29accb357e2d6954cc6af146fc8e4bc6a79d397",
+]
+
+# ---- iPadOS 27 覆盖（本地试验）----
+[os_overrides."ipados-27.0.1-24A446".components]
+include = ["BootProgress", "NativeKeyStoreEvents", "NativeUfs",
+           "PaganiArmCpu", "PaganiArmDTPlatform", "PaganiDarwinBoot",
+           "ShengPlatformPower", "NativePrelink", "Sm8750Platform"]
+
+
+[os_overrides."ipados-27.0.1-24A446".kernel.prelink]
+kernelcache_sha256 = "38e6d9fa5f789b8228f4617ef4c6d2a3fd8ab564abdc9b62920f1db53fc1780a"
+slide = "-0x1000000"
+early_security_init = "com.apple.driver.AppleMobileFileIntegrity=0xfffffe00092551ac"
+roots = [
+  "com.apple.AppleFSCompression.AppleFSCompressionTypeZlib",
+  "com.apple.driver.AppleARMPlatform",
+  "com.apple.driver.AppleARMWatchdogTimer",
+  "com.apple.driver.AppleAudioClockLibs",
+  "com.apple.driver.AppleEffaceableStorage",
+  "com.apple.driver.AppleIISController",
+  "com.apple.driver.AppleM2ScalerCSCDriver",
+  "com.apple.driver.AppleMobileFileIntegrity",
+  "com.apple.driver.ApplePMGR",
+  "com.apple.driver.IODARTFamily",
+  "com.apple.filesystems.apfs",
+  "com.apple.iokit.CoreAnalyticsFamily",
+  "com.apple.iokit.IOAVFamily",
+  "com.apple.iokit.IOAudio2Family",
+  "com.apple.iokit.IOCECFamily",
+  "com.apple.iokit.IOCryptoAcceleratorFamily",
+  "com.apple.iokit.IOGPUFamily",
+  "com.apple.iokit.IOHDCPFamily",
+  "com.apple.iokit.IOMobileGraphicsFamily",
+  "com.apple.iokit.IOReportFamily",
+  "com.apple.iokit.IOSlowAdaptiveClockingFamily",
+  "com.apple.iokit.IOStorageFamily",
+  "com.apple.iokit.IOSurface",
+  "com.apple.kec.Libm",
+  "com.apple.kec.corecrypto",
+  "com.apple.kext.AppleMatch",
+  "com.apple.kext.CoreTrust",
+  "com.apple.security.AppleImage4",
+  "com.apple.security.sandbox",
+  "com.apple.iokit.IOHIDFamily",
+  "com.apple.iokit.IOHIDEventDriver",
+]
+
+[os_overrides."ipados-27.0.1-24A446".kernel]
+defconfig = "oneplus13t_ipados27_defconfig"
+patch_series = [
+  "arch:patches/xnu/series",
+  "device:patches/soc-12377/series",
+  "os:patches/xnu/series",
+  "device:patches/xnu-12377/series",
+]
+archives = [
+  "build-corecrypto-14.py",
+  "build-corecrypto-14.py --namespace",
+  "build-libpthread-kernel.py",
+  "component:PaganiArmCpu",
+  "component:NativeUfs",
+  "build-ufs-storage-bindings.py --kernelcache ../../../../ipsw/24A446/kernelcache.decompressed",
+  "component:ShengPlatformPower",
+]
