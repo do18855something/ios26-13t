@@ -1,0 +1,32 @@
+# 一加 13T 在 iPadOS 26 / xnu-12377 上的设备补丁序列（本地试验）
+# 本序列在 12377 上已全部应用成功（99/99）；末尾三行 DROPPED 是已判定不需要的补丁
+zzzz-boot-progress-panic-output.12377.patch
+# DROPPED：汇编级入口随 early_boot_progress.c/h 一起移除；上游 boot_progress 从 kernel_bootstrap_thread 起接管
+# DROPPED：root 打点已由 pagani-bootstrap 用 boot_progress_stage 覆盖；panic 钩子暂缺（记录在案）
+zzzzzz-vm-bootstrap-progress.12377.patch
+# DROPPED：该改动只在 XNU_EARLY_BOOT_PROGRESS 下生效，子系统已不存在，等价于空补丁
+ticket-lock-diagnostics.patch
+gpu-user-mappings.12377.patch
+phone-wallpaper-collections.patch
+phone-keyboard-layouts.patch
+crash-trace.12377.patch
+phone-staged-apps-migration.patch
+pagani-audio-addon-mount.patch
+zzwc-native-adreno-sandbox-grant-all.patch
+phone-keyboard-trace.patch
+phone-diag-sysctl.patch
+phone-gpu-client-memlimits.12377.patch
+phone-checkdirs-kernproc.12377.patch
+phone-app-exec-count.patch
+phone-stall-probe.12377.patch
+phone-shutdown-progress.patch
+# 只保留 4 KiB 大内存的 bootstrap 表扩容；原补丁的 start.s SMC 复位与
+# early_boot_progress_map 调用依赖已删除的子系统，未包含。
+pagani-bootstrap-tables.12377.patch
+phone-wifi-launchd-cache.patch
+phone-wifi-service-launch.12377.patch
+# 放在最后：它的上下文依赖前面所有设备补丁（并移除 sheng watchdog 块）
+# 4 KiB 页的水位/抖动阈值（放在 bootstrap 之前）
+phone-compressor-thrashing.12377.patch
+phone-vm-page-limits.12377.patch
+pagani-bootstrap.12377.patch
