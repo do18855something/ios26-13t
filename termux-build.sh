@@ -1,0 +1,213 @@
+#!/usr/bin/env bash
+# 一加 13T / iOS 26（iPadOS 26.5.2 / 23F84）一站式构建脚本
+# 目标环境：Termux(proot Ubuntu 24.04) 或 GitHub Actions ubuntu-24.04，AArch64/x86_64 均可
+#
+# 用法:
+#   ./termux-build.sh all          # 全流程（可反复跑，已完成的步骤会跳过）
+#   ./termux-build.sh toolchain    # 只装交叉工具链（最久，约 1~3 小时）
+#   ./termux-build.sh kernel       # 只编内核
+#   ./termux-build.sh package      # 打 payload + boot.img
+#
+# 目录约定（全部可用环境变量覆盖）:
+#   WORK     默认 $HOME/ios26-13t-work
+#   PREFIX   工具链前缀，默认 /opt/unixnu-linux
+set -uo pipefail
+
+WORK=${WORK:-$HOME/ios26-13t-work}
+PREFIX=${PREFIX:-/opt/unixnu-linux}
+PROXY=${PROXY:-https://gh-proxy.com/https://github.com/}   # github 直连不通时的中转
+GITCODE=${GITCODE:-https://gitcode.com/gh_mirrors}         # 大仓库（llvm-project）镜像
+OS_PROFILE=ipados-26.5.2-23F84
+DEVICE=oneplus13t
+JOBS=${JOBS:-$(nproc)}
+mkdir -p "$WORK"
+
+say() { printf '\n\033[1;34m== %s\033[0m\n' "$*"; }
+die() { printf '\n\033[1;31m!! %s\033[0m\n' "$*" >&2; exit 1; }
+fetch() {  # fetch <dir> <github-url> <ref>
+  local dir=$1 url=$2 ref=$3
+  [ -d "$dir/.git" ] && return 0
+  git init -q "$dir"
+  git -C "$dir" -c http.version=HTTP/1.1 fetch -q --depth 1 "${url/https:\/\/github.com\//$PROXY}" "$ref" \
+    || git -C "$dir" -c http.version=HTTP/1.1 fetch -q --depth 1 "$url" "$ref" \
+    || die "拉取失败: $url $ref"
+  git -C "$dir" checkout -q --force FETCH_HEAD
+}
+
+# ---------------------------------------------------------------- 依赖
+stage_deps() {
+  say "安装宿主依赖"
+  if command -v apt-get >/dev/null; then
+    apt-get update -qq
+    DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+      git curl wget patch flex bison bzip2 cpio rsync unzip xxd bsdextrautils \
+      cmake ninja-build python3 python3-dev clang lld llvm-dev libclang-dev \
+      libssl-dev zlib1g-dev libbsd-dev uuid-dev device-tree-compiler unifdef mtools tcsh
+  fi
+}
+
+# ---------------------------------------------------------------- 源码
+stage_sources() {
+  say "取源码（框架 / 设备仓库 / 驱动 / Apple 源码）"
+  fetch "$WORK/UniXNU"  "https://github.com/UniXNU/UniXNU.git" main || \
+    fetch "$WORK/UniXNU" "https://github.com/UniXNU/UniXNU.git" master
+  fetch "$WORK/Pagani"  "https://github.com/IssacL04/UniXNU-Pagani_SM8750.git" main
+  fetch "$WORK/drivers" "https://github.com/IssacL04/UniXNU-Pagani-Drivers.git" main
+  fetch "$WORK/uefi"    "https://github.com/UniXNU/uefi-sheng.git" main
+  mkdir -p "$WORK/Pagani/modules"
+  [ -d "$WORK/Pagani/modules/Pagani/.git" ] || cp -a "$WORK/drivers" "$WORK/Pagani/modules/Pagani"
+
+  # Apple 源码（26 profile 钉的提交/标签）
+  local F=$WORK/UniXNU/out/feeds
+  mkdir -p "$F"
+  local rev
+  rev=$(python3 - "$WORK/UniXNU/profiles/os/$OS_PROFILE/profile.toml" <<'PY'
+import sys, tomllib
+p = tomllib.load(open(sys.argv[1],'rb'))
+print(p['os']['xnu_revision'])
+for s in p.get('source', []):
+    print(s['name'], s['git'], s.get('commit') or s.get('ref'))
+PY
+)
+  while read -r name url ref; do
+    [ -z "${name:-}" ] && continue
+    local stem digest dir
+    stem=$(basename "$url" .git)
+    digest=$(python3 -c "import hashlib,sys;print(hashlib.sha1(('$url\n$ref').encode()).hexdigest()[:8])")
+    dir=$F/$stem-$digest
+    [ -d "$dir/.git" ] || fetch "$dir" "$url" "$ref"
+  done <<< "$rev"
+
+  # corecrypto-2023（框架 feeds 里的，不在 profile 中）
+  local CC=$F/corecrypto-2023-c0651bae
+  [ -d "$CC/.git" ] || fetch "$CC" "https://github.com/ONLYA/corecrypto-2023.git" \
+      11fba65b12d8830630e248dfa8344caf8b065f26
+}
+
+# ---------------------------------------------------------------- 工具链
+stage_toolchain() {
+  say "构建交叉工具链（LLVM + cctools + mig + iig + lzfse）"
+  local SEED=$WORK/seeds; mkdir -p "$SEED"
+  # LLVM 用 gitcode 镜像按提交浅取（github 常被断流）
+  if [ ! -d "$SEED/llvm-project/.git" ]; then
+    mkdir -p "$SEED/llvm-project"
+    git -C "$SEED/llvm-project" init -q
+    git -C "$SEED/llvm-project" fetch -q --depth 1 "$GITCODE/ll/llvm-project" \
+      58c46bae21181fb4240cf964461bea738d96d50e \
+      || die "LLVM 源拉取失败（可用 PROXY 或换镜像）"
+    git -C "$SEED/llvm-project" checkout -q --force FETCH_HEAD
+    git -C "$SEED/llvm-project" tag -f unixnu-pin HEAD
+  fi
+  fetch "$SEED/cctools-port" "https://github.com/tpoechtrager/cctools-port.git" 1030.6.3-ld64-956.6
+  fetch "$SEED/bootstrap_cmds" "https://github.com/apple-oss-distributions/bootstrap_cmds.git" bootstrap_cmds-138
+  fetch "$SEED/iig-port" "https://github.com/Nyktis/iig-port" ea6d147d668ca15d490da638012243fcd705f30d
+  fetch "$SEED/lzfse" "https://github.com/lzfse/lzfse" e634ca58b4821d9f3d560cdc6df5dec02ffc93fd
+  fetch "$SEED/swift-corelibs-libdispatch" "https://github.com/swiftlang/swift-corelibs-libdispatch.git" swift-6.4.0-RELEASE
+
+  if [ ! -x "$PREFIX/llvm/bin/clang" ]; then
+    local B=$WORK/llvm-build
+    say "clang（LLVM，约 1~3 小时）"
+    cmake -G Ninja -S "$SEED/llvm-project/llvm" -B "$B" \
+      -DLLVM_ENABLE_PROJECTS=clang -DLLVM_TARGETS_TO_BUILD=AArch64 -DCMAKE_BUILD_TYPE=Release \
+      -DLLVM_ENABLE_ASSERTIONS=ON -DLLVM_INCLUDE_TESTS=OFF -DLLVM_INCLUDE_EXAMPLES=OFF \
+      -DLLVM_INCLUDE_BENCHMARKS=OFF -DCLANG_ENABLE_STATIC_ANALYZER=OFF -DCLANG_ENABLE_ARCMT=OFF \
+      -DLLVM_PARALLEL_LINK_JOBS=1 -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
+      -DCMAKE_INSTALL_PREFIX="$PREFIX/llvm"
+    # 关键：上游 clang 没有 __builtin_xnu_type_*，必须打补丁
+    [ -f "$SEED/llvm-project/clang/include/clang/AST/XnuTypeSignature.h" ] || \
+      git -C "$SEED/llvm-project" apply "$WORK/UniXNU/scripts/linux/llvm-xnu-builtin-type.patch"
+    ninja -C "$B" -j"$JOBS" install-clang install-clang-resource-headers
+  fi
+
+  # 其余部分复用官方脚本（它会跳过已装的 clang）
+  UNIXNU_SEED=$SEED UNIXNU_TOOLCHAIN=$PREFIX TMPDIR=$WORK/tmp \
+    python3 "$WORK/UniXNU/scripts/linux/setup-toolchain.py" "$PREFIX" -j"$JOBS" \
+    || die "工具链安装失败（看上面日志）"
+  install -m755 "$WORK/UniXNU/scripts/linux/"{xcrun,plutil,codesign} /usr/bin/
+}
+
+# ---------------------------------------------------------------- 本地修补
+stage_patch_tree() {
+  say "本地修补：组件目录 / 26 补丁序列 / 非 Apple clang 兼容"
+  local D=$WORK/Pagani F=$WORK/UniXNU
+  # 1) 设备组件写进框架目录（作者的 fork 没公开，本机按驱动目录生成）
+  python3 - "$D" "$F" <<'PY'
+import re, subprocess, sys
+from pathlib import Path
+drivers, framework = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()
+root = drivers / 'modules/Pagani'
+commit = subprocess.run(['git','-C',str(root),'rev-parse','HEAD'],capture_output=True,text=True).stdout.strip()
+repo = 'https://github.com/IssacL04/UniXNU-Pagani-Drivers.git'
+special = {'BootProgress':(['build-boot-progress.py','BootProgress'],'kernel'),
+           'PaganiArmDTPlatform':(['build-arm-platform.py','PaganiArmDTPlatform'],'kernel'),
+           'NativeUfs':(['build-native-ufs.py','NativeUfs'],'kernel'),
+           'ShengPlatformPower':(['build-sheng-platform-power-27.py'],'kernel'),
+           'NativePrelink':(['native_prelink.py','NativePrelink'],'prelink'),
+           'PaganiDarwinBoot':([], 'firmware')}
+out = []
+for base, kind in ((root/'drivers','driver'), (root/'kits','kit')):
+    for d in sorted(path for path in base.iterdir() if path.is_dir()):
+        files = sorted(p.name for p in d.iterdir() if p.suffix in ('.c','.cpp','.h','.S'))
+        build, stage = special.get(d.name, (None, 'kernel'))
+        if build is None:
+            build = [['build-arm-driver.py', d.name], []] [0 if any(f.endswith('.cpp') for f in files) else 1]
+        slug = re.sub(r'(?<!^)(?=[A-Z])','-',d.name).lower()
+        outs = [f'build/{slug}/lib{d.name}.a'] if build and build[0]=='build-arm-driver.py' else []
+        out.append(f'[[component]]\nid = "{d.name}"\nkind = "{kind}"\npath = "{kind}s/{d.name}"\n'
+                   f'repository = "{repo}"\nrevision = "{commit}"\nbuild_stage = "{stage}"\n'
+                   'source_files = [' + ', '.join(f'"{f}"' for f in files) + ']\n'
+                   'build = [' + ', '.join(f'"{b}"' for b in build) + ']\n'
+                   'outputs = [' + ', '.join(f'"{o}"' for o in outs) + ']\ndependencies = []\n')
+cat = framework / 'components.toml'
+if 'IssacL04/UniXNU-Pagani-Drivers' not in cat.read_text():
+    cat.write_text(cat.read_text().rstrip('\n') + '\n\n' + '\n'.join(out))
+PY
+  # 2) overlay：board.toml（含 26 覆盖）、12377 版 SoC 补丁、框架缺的构建脚本
+  local HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+  if [ -d "$HERE/overlay" ]; then
+    cp -a "$HERE/overlay/Pagani/." "$D/" 2>/dev/null || true
+    cp -a "$HERE/overlay/UniXNU/." "$F/" 2>/dev/null || true
+    say "已套用 overlay"
+  else
+    say "没有 overlay/ 目录：26 的 board 覆盖与 12377 SoC 补丁需要另行准备"
+  fi
+}
+
+# ---------------------------------------------------------------- 内核
+stage_kernel() {
+  say "编 XNU 内核（bootstrap pass + archives + link）"
+  cd "$WORK/UniXNU"
+  ./unixnu defconfig oneplus13t_defconfig -D ../Pagani --os "$OS_PROFILE" || die "defconfig 失败"
+  JOBS=$JOBS \
+  XNU_OWNER_ROOT_VOLUME_UUID=${XNU_OWNER_ROOT_VOLUME_UUID:-04769D26-2CA0-4825-B443-E2E5F88300F2} \
+  XNU_OWNER_DATA_VOLUME_UUID=${XNU_OWNER_DATA_VOLUME_UUID:-8E3B1A2C-5D4F-4B7A-9C11-2F6D5A8B0E31} \
+  XNU_OWNER_CACHE_VOLUME_UUID=${XNU_OWNER_CACHE_VOLUME_UUID:-1F4C7E92-3A6B-4D58-8E27-9B0C5D4A7E12} \
+  XNU_OWNER_APP_VOLUME_UUID=${XNU_OWNER_APP_VOLUME_UUID:-6D2A9F31-7C4E-4A83-B15D-3E8F92C6A704} \
+  ./unixnu build kernel --os "$OS_PROFILE"
+
+  # 非 Apple clang 兼容：__ptrauth 的第 4 个参数 Apple 专有
+  local T=$WORK/UniXNU/out/$DEVICE/$OS_PROFILE/$DEVICE/tree
+  find "$T/.cache/xnu-work" "$T/.cache/fakeroot" -name '*.h' -print0 2>/dev/null | \
+    xargs -0 -r sed -i 's/, "authenticates-null-values")/)/g'
+}
+
+stage_package() {
+  say "打 payload 与 boot.img"
+  cd "$WORK/UniXNU"
+  ./unixnu build package --os "$OS_PROFILE" --target RELEASE || true
+  ./unixnu build payload --os "$OS_PROFILE" \
+    --trust-cache "out/ipsw/23F84/094-56106-108.dmg.aea.trustcache" || \
+    say "payload 需要 Data 种子（见 RUNBOOK），可先用 .config.nodata 关掉 XNU_OWNER_DATA_MOUNT 再编一次"
+  ./unixnu bootimg --os "$OS_PROFILE" || true
+}
+
+case "${1:-all}" in
+  deps)      stage_deps ;;
+  sources)   stage_deps; stage_sources ;;
+  toolchain) stage_deps; stage_sources; stage_toolchain ;;
+  patches)   stage_sources; stage_patch_tree ;;
+  kernel)    stage_kernel ;;
+  package)   stage_package ;;
+  all)       stage_deps; stage_sources; stage_toolchain; stage_patch_tree; stage_kernel; stage_package ;;
+  *) sed -n '2,20p' "$0"; exit 2 ;;
+esac
