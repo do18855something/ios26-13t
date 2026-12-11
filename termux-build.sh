@@ -15,8 +15,14 @@ set -uo pipefail
 
 WORK=${WORK:-$HOME/ios26-13t-work}
 PREFIX=${PREFIX:-/opt/unixnu-linux}
-PROXY=${PROXY:-https://gh-proxy.com/https://github.com/}   # github 直连不通时的中转
-GITCODE=${GITCODE:-https://gitcode.com/gh_mirrors}         # 大仓库（llvm-project）镜像
+# 手机（国内网络）走中转/镜像；GitHub Actions 的 runner 本身能直连 github，别绕道
+if [ -n "${GITHUB_ACTIONS:-}" ]; then
+  PROXY=${PROXY:-}
+  GITCODE=${GITCODE:-https://github.com}
+else
+  PROXY=${PROXY:-https://gh-proxy.com/https://github.com/}
+  GITCODE=${GITCODE:-https://gitcode.com/gh_mirrors}
+fi
 OS_PROFILE=ipados-26.5.2-23F84
 DEVICE=oneplus13t
 JOBS=${JOBS:-$(nproc)}
@@ -28,7 +34,9 @@ fetch() {  # fetch <dir> <github-url> <ref>
   local dir=$1 url=$2 ref=$3
   [ -d "$dir/.git" ] && return 0
   git init -q "$dir"
-  git -C "$dir" -c http.version=HTTP/1.1 fetch -q --depth 1 "${url/https:\/\/github.com\//$PROXY}" "$ref" \
+  local target=$url
+  [ -n "$PROXY" ] && target="${url/https:\/\/github.com\//$PROXY}"
+  git -C "$dir" -c http.version=HTTP/1.1 fetch -q --depth 1 "$target" "$ref" \
     || git -C "$dir" -c http.version=HTTP/1.1 fetch -q --depth 1 "$url" "$ref" \
     || die "拉取失败: $url $ref"
   git -C "$dir" checkout -q --force FETCH_HEAD
@@ -37,9 +45,10 @@ fetch() {  # fetch <dir> <github-url> <ref>
 # ---------------------------------------------------------------- 依赖
 stage_deps() {
   say "安装宿主依赖"
+  SUDO=""; [ "$(id -u)" != 0 ] && SUDO=sudo
   if command -v apt-get >/dev/null; then
-    apt-get update -qq
-    DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+    $SUDO apt-get update -qq
+    DEBIAN_FRONTEND=noninteractive $SUDO apt-get install -y -qq \
       git curl wget patch flex bison bzip2 cpio rsync unzip xxd bsdextrautils \
       cmake ninja-build python3 python3-dev clang lld llvm-dev libclang-dev \
       libssl-dev zlib1g-dev libbsd-dev uuid-dev device-tree-compiler unifdef mtools tcsh
@@ -56,6 +65,8 @@ stage_sources() {
   fetch "$WORK/uefi"    "https://github.com/UniXNU/uefi-sheng.git" main
   mkdir -p "$WORK/Pagani/modules"
   [ -d "$WORK/Pagani/modules/Pagani/.git" ] || cp -a "$WORK/drivers" "$WORK/Pagani/modules/Pagani"
+  # 设备仓库带着 .gitmodules，但模块已随 overlay 就位；留着会让 unixnu tree 去跑 git submodule 而失败
+  rm -f "$WORK/Pagani/.gitmodules"
 
   # Apple 源码（26 profile 钉的提交/标签）
   local F=$WORK/UniXNU/out/feeds
@@ -123,7 +134,26 @@ stage_toolchain() {
   UNIXNU_SEED=$SEED UNIXNU_TOOLCHAIN=$PREFIX TMPDIR=$WORK/tmp \
     python3 "$WORK/UniXNU/scripts/linux/setup-toolchain.py" "$PREFIX" -j"$JOBS" \
     || die "工具链安装失败（看上面日志）"
-  install -m755 "$WORK/UniXNU/scripts/linux/"{xcrun,plutil,codesign} /usr/bin/
+  stage_shims
+}
+
+stage_shims() {
+  local SUDO=""; [ "$(id -u)" != 0 ] && SUDO=sudo
+  $SUDO install -m755 "$WORK/UniXNU/scripts/linux/xcrun"   /usr/bin/xcrun
+  $SUDO install -m755 "$WORK/UniXNU/scripts/linux/plutil"  /usr/bin/plutil
+  $SUDO install -m755 "$WORK/UniXNU/scripts/linux/codesign" /usr/bin/codesign
+  echo "shim: /usr/bin/{xcrun,plutil,codesign} 就位"
+}
+
+# ---------------------------------------------------------------- IPSW 成员
+stage_ipsw() {
+  say "取 26.5.2 的 IPSW 成员（kernelcache / DeviceTree / trustcache）"
+  cd "$WORK/UniXNU"
+  if ls out/ipsw/23F84/kernelcache.decompressed >/dev/null 2>&1; then
+    echo "已存在，跳过"
+  else
+    ./unixnu ipsw fetch --os "$OS_PROFILE"
+  fi
 }
 
 # ---------------------------------------------------------------- 本地修补
@@ -176,6 +206,8 @@ PY
 # ---------------------------------------------------------------- 内核
 stage_kernel() {
   say "编 XNU 内核（bootstrap pass + archives + link）"
+  stage_shims
+  stage_ipsw
   cd "$WORK/UniXNU"
   ./unixnu defconfig oneplus13t_defconfig -D ../Pagani --os "$OS_PROFILE" || die "defconfig 失败"
 
@@ -208,7 +240,9 @@ stage_package() {
   ./unixnu build payload --os "$OS_PROFILE" \
     --trust-cache "out/ipsw/23F84/094-56106-108.dmg.aea.trustcache" || \
     say "payload 需要 Data 种子（见 RUNBOOK），可先用 .config.nodata 关掉 XNU_OWNER_DATA_MOUNT 再编一次"
-  ./unixnu bootimg --os "$OS_PROFILE" || true
+  local UEFI_ARG=""
+  [ -d "$WORK/uefi" ] && UEFI_ARG="--uefi $WORK/uefi"
+  ./unixnu bootimg --os "$OS_PROFILE" $UEFI_ARG || true
 }
 
 case "${1:-all}" in
@@ -216,6 +250,8 @@ case "${1:-all}" in
   sources)   stage_deps; stage_sources ;;
   toolchain) stage_deps; stage_sources; stage_toolchain ;;
   patches)   stage_sources; stage_patch_tree ;;
+  ipsw)      stage_ipsw ;;
+  shims)     stage_shims ;;
   kernel)    stage_kernel ;;
   package)   stage_package ;;
   all)       stage_deps; stage_sources; stage_toolchain; stage_patch_tree; stage_kernel; stage_package ;;
