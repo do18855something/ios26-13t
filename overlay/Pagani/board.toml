@@ -216,7 +216,7 @@ patch_series = [
 include = ["NativeAES", "NativeUfs", "NativeVirtioBlock", "NativeRamBlock",
            "PaganiArmCpu", "PaganiDarwinBoot", "ShengPlatformPower",
            "NativePrelink", "PaganiVerifiedRoot", "Sm8750Platform", "NativeMobileDisplay",
-           "Adreno830", "AdrenoMetal", "AdrenoPM4", "AdrenoFirmware", "ArmSmmu4K", "AirNir"]
+           "Adreno830", "AdrenoPM4", "AdrenoFirmware", "ArmSmmu4K", "AirNir"]
 
 [os_overrides."ipados-26.5.2-23F84".payload]
 trust_cache_sha256 = [
