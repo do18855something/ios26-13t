@@ -152,7 +152,9 @@ stage_ipsw() {
   if ls out/ipsw/23F84/kernelcache.decompressed >/dev/null 2>&1; then
     echo "已存在，跳过"
   else
-    ./unixnu ipsw fetch --os "$OS_PROFILE"
+    # ipsw 子命令也需要设备上下文（out/state.json 里记着 device），先选一次 defconfig
+    ./unixnu defconfig oneplus13t_defconfig -D ../Pagani --os "$OS_PROFILE" >/dev/null
+    ./unixnu ipsw fetch --os "$OS_PROFILE" -D ../Pagani
   fi
 }
 
