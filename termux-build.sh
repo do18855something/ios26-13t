@@ -67,6 +67,15 @@ stage_sources() {
   [ -d "$WORK/Pagani/modules/Pagani/.git" ] || cp -a "$WORK/drivers" "$WORK/Pagani/modules/Pagani"
   # 设备仓库带着 .gitmodules，但模块已随 overlay 就位；留着会让 unixnu tree 去跑 git submodule 而失败
   rm -f "$WORK/Pagani/.gitmodules"
+  # 设备仓库的 drivers/、kits/ 默认是空的（内容在 modules/Pagani 里），
+  # 不铺开的话 unixnu tree 找不到组件源码，会报 "Build inputs missing"
+  mkdir -p "$WORK/Pagani/drivers" "$WORK/Pagani/kits"
+  for d in "$WORK/Pagani/modules/Pagani/drivers"/*; do
+    [ -d "$d" ] && ln -sfn "$d" "$WORK/Pagani/drivers/$(basename "$d")"
+  done
+  for d in "$WORK/Pagani/modules/Pagani/kits"/*; do
+    [ -d "$d" ] && ln -sfn "$d" "$WORK/Pagani/kits/$(basename "$d")"
+  done
 
   # Apple 源码（26 profile 钉的提交/标签）
   local F=$WORK/UniXNU/out/feeds
@@ -209,6 +218,13 @@ PY
 stage_kernel() {
   say "编 XNU 内核（bootstrap pass + archives + link）"
   rm -f "$WORK/Pagani/.gitmodules"
+  mkdir -p "$WORK/Pagani/drivers" "$WORK/Pagani/kits"
+  for d in "$WORK/Pagani/modules/Pagani/drivers"/*; do
+    [ -d "$d" ] && ln -sfn "$d" "$WORK/Pagani/drivers/$(basename "$d")"
+  done
+  for d in "$WORK/Pagani/modules/Pagani/kits"/*; do
+    [ -d "$d" ] && ln -sfn "$d" "$WORK/Pagani/kits/$(basename "$d")"
+  done
   stage_shims
   stage_ipsw
   cd "$WORK/UniXNU"
