@@ -69,14 +69,6 @@ stage_sources() {
   rm -f "$WORK/Pagani/.gitmodules"
   # 设备仓库的 drivers/、kits/ 默认是空的（内容在 modules/Pagani 里），
   # 不铺开的话 unixnu tree 找不到组件源码，会报 "Build inputs missing"
-  # 驱动源码用 overlay 里钉版（c888efd）的 tarball，避免上游 main 与目录钉版不一致
-  local HERE_TGZ=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-  if [ -f "$HERE_TGZ/overlay/pagani-drivers-c888efd.tar.gz" ]; then
-    rm -rf "$WORK/Pagani/modules/Pagani"
-    mkdir -p "$WORK/Pagani/modules"
-    tar -C "$WORK/Pagani/modules" -xzf "$HERE_TGZ/overlay/pagani-drivers-c888efd.tar.gz"
-    echo "驱动源码：overlay tarball（c888efd）"
-  fi
   mkdir -p "$WORK/Pagani/drivers" "$WORK/Pagani/kits"
   for d in "$WORK/Pagani/modules/Pagani/drivers"/*; do
     [ -d "$d" ] && ln -sfn "$d" "$WORK/Pagani/drivers/$(basename "$d")"
@@ -154,6 +146,31 @@ stage_toolchain() {
   stage_shims
 }
 
+ensure_drivers() {
+  local HERE_DIR
+  HERE_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+  local TGZ=$HERE_DIR/overlay/pagani-drivers-c888efd.tar.gz
+  if [ -f "$TGZ" ]; then
+    rm -rf "$WORK/Pagani/modules/Pagani"
+    mkdir -p "$WORK/Pagani/modules"
+    tar -C "$WORK/Pagani/modules" -xzf "$TGZ"
+    echo "驱动源码：overlay tarball（c888efd）"
+  else
+    echo "::warning:: 没有 overlay/pagani-drivers-c888efd.tar.gz，退回模块目录"
+  fi
+  rm -rf "$WORK/Pagani/drivers" "$WORK/Pagani/kits"
+  mkdir -p "$WORK/Pagani/drivers" "$WORK/Pagani/kits"
+  for d in "$WORK/Pagani/modules/Pagani/drivers"/*; do
+    [ -d "$d" ] && cp -a "$d" "$WORK/Pagani/drivers/"
+  done
+  for d in "$WORK/Pagani/modules/Pagani/kits"/*; do
+    [ -d "$d" ] && cp -a "$d" "$WORK/Pagani/kits/"
+  done
+  echo "设备驱动目录：$(ls "$WORK/Pagani/drivers" | wc -l) 个"
+  [ -f "$WORK/Pagani/drivers/NativeAES/NativeAES.cpp" ] && echo "NativeAES 源码就位" \
+    || echo "::warning:: NativeAES 源码仍缺失"
+}
+
 stage_shims() {
   local SUDO=""; [ "$(id -u)" != 0 ] && SUDO=sudo
   $SUDO install -m755 "$WORK/UniXNU/scripts/linux/xcrun"   /usr/bin/xcrun
@@ -225,6 +242,7 @@ PY
 # ---------------------------------------------------------------- 内核
 stage_kernel() {
   say "编 XNU 内核（bootstrap pass + archives + link）"
+  ensure_drivers
   rm -f "$WORK/Pagani/.gitmodules"
   mkdir -p "$WORK/Pagani/drivers" "$WORK/Pagani/kits"
   # 用实体拷贝而不是符号链接：GitHub runner 上 overlay 拷贝/检出差异会让相对链接断掉
