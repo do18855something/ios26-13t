@@ -14,7 +14,7 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-24.04-arm   # arm64 免费（公开仓库），与手机编出的工具链同架构
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
@@ -41,6 +41,19 @@ jobs:
           cp -a overlay/UniXNU/. $WORK/UniXNU/
           echo "WORK=$WORK" >> $GITHUB_ENV
 
+      - name: 取预编译工具链（有就跳过编译 LLVM）
+        run: |
+          sudo mkdir -p /opt/unixnu-linux
+          if gh release download toolchain --pattern 'toolchain-linux-arm64.tar.gz' --output tc.tar.gz 2>/dev/null; then
+            sudo tar -C /opt -xzf tc.tar.gz
+            /opt/unixnu-linux/llvm/bin/clang --version | head -1
+            echo '预编译工具链就绪'
+          else
+            echo '没有预编译工具链，将现场编译（约 40 分钟）'
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+
       - name: 缓存工具链（第二次起 kernel-only 只要 20~30 分钟）
         uses: actions/cache@v4
         with:
@@ -51,8 +64,12 @@ jobs:
         if: inputs.stage == 'all' || inputs.stage == 'toolchain'
         run: |
           chmod +x termux-build.sh
-          sudo mkdir -p /opt/unixnu-linux
-          JOBS=$(nproc) WORK=$WORK sudo -E ./termux-build.sh toolchain
+          if [ -x /opt/unixnu-linux/llvm/bin/clang ]; then
+            echo "工具链已就绪，跳过编译"
+          else
+            sudo mkdir -p /opt/unixnu-linux
+            JOBS=$(nproc) WORK=$WORK sudo -E ./termux-build.sh toolchain
+          fi
 
       - name: 内核
         if: inputs.stage == 'all' || inputs.stage == 'kernel'
