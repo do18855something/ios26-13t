@@ -30,6 +30,16 @@ mkdir -p "$WORK"
 
 say() { printf '\n\033[1;34m== %s\033[0m\n' "$*"; }
 die() { printf '\n\033[1;31m!! %s\033[0m\n' "$*" >&2; exit 1; }
+clone_repo() {  # clone_repo <dir> <url> [branch]
+  local dir=$1 url=$2 branch=${3:-}
+  [ -d "$dir/.git" ] && return 0
+  if [ -n "$branch" ]; then
+    git clone -q --depth 1 --branch "$branch" "$url" "$dir" 2>/dev/null || git clone -q --depth 1 "$url" "$dir"
+  else
+    git clone -q --depth 1 "$url" "$dir"
+  fi
+}
+
 fetch() {  # fetch <dir> <github-url> <ref>
   local dir=$1 url=$2 ref=$3
   [ -d "$dir/.git" ] && return 0
@@ -58,11 +68,10 @@ stage_deps() {
 # ---------------------------------------------------------------- 源码
 stage_sources() {
   say "取源码（框架 / 设备仓库 / 驱动 / Apple 源码）"
-  fetch "$WORK/UniXNU"  "https://github.com/UniXNU/UniXNU.git" main || \
-    fetch "$WORK/UniXNU" "https://github.com/UniXNU/UniXNU.git" master
-  fetch "$WORK/Pagani"  "https://github.com/IssacL04/UniXNU-Pagani_SM8750.git" main
-  fetch "$WORK/drivers" "https://github.com/IssacL04/UniXNU-Pagani-Drivers.git" main
-  fetch "$WORK/uefi"    "https://github.com/UniXNU/uefi-sheng.git" main
+  clone_repo "$WORK/UniXNU"  "https://github.com/UniXNU/UniXNU.git"
+  clone_repo "$WORK/Pagani"  "https://github.com/IssacL04/UniXNU-Pagani_SM8750.git"
+  clone_repo "$WORK/drivers" "https://github.com/IssacL04/UniXNU-Pagani-Drivers.git"
+  clone_repo "$WORK/uefi"    "https://github.com/UniXNU/uefi-sheng.git"
   mkdir -p "$WORK/Pagani/modules"
   [ -d "$WORK/Pagani/modules/Pagani/.git" ] || cp -a "$WORK/drivers" "$WORK/Pagani/modules/Pagani"
   # 设备仓库带着 .gitmodules，但模块已随 overlay 就位；留着会让 unixnu tree 去跑 git submodule 而失败
@@ -112,7 +121,9 @@ stage_toolchain() {
   if [ ! -d "$SEED/llvm-project/.git" ]; then
     mkdir -p "$SEED/llvm-project"
     git -C "$SEED/llvm-project" init -q
-    git -C "$SEED/llvm-project" fetch -q --depth 1 "$GITCODE/ll/llvm-project" \
+    LLVM_URL=$GITCODE/ll/llvm-project
+    [ -n "${GITHUB_ACTIONS:-}" ] && LLVM_URL=https://github.com/llvm/llvm-project
+    git -C "$SEED/llvm-project" fetch -q --depth 1 "$LLVM_URL" \
       58c46bae21181fb4240cf964461bea738d96d50e \
       || die "LLVM 源拉取失败（可用 PROXY 或换镜像）"
     git -C "$SEED/llvm-project" checkout -q --force FETCH_HEAD
