@@ -178,17 +178,27 @@ stage_kernel() {
   say "编 XNU 内核（bootstrap pass + archives + link）"
   cd "$WORK/UniXNU"
   ./unixnu defconfig oneplus13t_defconfig -D ../Pagani --os "$OS_PROFILE" || die "defconfig 失败"
-  JOBS=$JOBS \
-  XNU_OWNER_ROOT_VOLUME_UUID=${XNU_OWNER_ROOT_VOLUME_UUID:-04769D26-2CA0-4825-B443-E2E5F88300F2} \
-  XNU_OWNER_DATA_VOLUME_UUID=${XNU_OWNER_DATA_VOLUME_UUID:-8E3B1A2C-5D4F-4B7A-9C11-2F6D5A8B0E31} \
-  XNU_OWNER_CACHE_VOLUME_UUID=${XNU_OWNER_CACHE_VOLUME_UUID:-1F4C7E92-3A6B-4D58-8E27-9B0C5D4A7E12} \
-  XNU_OWNER_APP_VOLUME_UUID=${XNU_OWNER_APP_VOLUME_UUID:-6D2A9F31-7C4E-4A83-B15D-3E8F92C6A704} \
-  ./unixnu build kernel --os "$OS_PROFILE"
 
-  # 非 Apple clang 兼容：__ptrauth 的第 4 个参数 Apple 专有
   local T=$WORK/UniXNU/out/$DEVICE/$OS_PROFILE/$DEVICE/tree
-  find "$T/.cache/xnu-work" "$T/.cache/fakeroot" -name '*.h' -print0 2>/dev/null | \
-    xargs -0 -r sed -i 's/, "authenticates-null-values")/)/g'
+  local attempt
+  for attempt in 1 2 3; do
+    say "内核构建 第 $attempt 次"
+    JOBS=$JOBS \
+    XNU_OWNER_ROOT_VOLUME_UUID=${XNU_OWNER_ROOT_VOLUME_UUID:-04769D26-2CA0-4825-B443-E2E5F88300F2} \
+    XNU_OWNER_DATA_VOLUME_UUID=${XNU_OWNER_DATA_VOLUME_UUID:-8E3B1A2C-5D4F-4B7A-9C11-2F6D5A8B0E31} \
+    XNU_OWNER_CACHE_VOLUME_UUID=${XNU_OWNER_CACHE_VOLUME_UUID:-1F4C7E92-3A6B-4D58-8E27-9B0C5D4A7E12} \
+    XNU_OWNER_APP_VOLUME_UUID=${XNU_OWNER_APP_VOLUME_UUID:-6D2A9F31-7C4E-4A83-B15D-3E8F92C6A704} \
+    ./unixnu build kernel --os "$OS_PROFILE" && break
+
+    # 失败后做兼容修补再重试：Apple clang 专有的 __ptrauth 第 4 个参数
+    say "修补 __ptrauth 第四参数（非 Apple clang 不认）后重试"
+    find "$T/.cache/xnu-work" "$T/.cache/fakeroot" -name '*.h' -print0 2>/dev/null | \
+      xargs -0 -r sed -i 's/, "authenticates-null-values")/)/g'
+    # 被 SIGSTOP 停住的子进程可能是上次异常留下的
+    for p in $(ps -eo pid,stat | awk '$2 ~ /^[tT]/ {print $1}'); do kill -CONT "$p" 2>/dev/null; done
+  done
+  [ -f "$T/kernel/kernel.macho" ] || [ -f "$WORK/UniXNU/out/$DEVICE/$OS_PROFILE/$DEVICE/kernel/kernel.macho" ] \
+    || say "内核仍未产出，见 $T/../logs/kernel-bootstrap.log"
 }
 
 stage_package() {
