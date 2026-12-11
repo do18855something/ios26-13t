@@ -1,0 +1,49 @@
+diff --git a/osfmk/vm/vm_compressor.c b/osfmk/vm/vm_compressor.c
+index 147488f..23d40ed 100644
+--- a/osfmk/vm/vm_compressor.c
++++ b/osfmk/vm/vm_compressor.c
+@@ -2654,8 +2654,8 @@ vm_compressor_compute_elapsed_msecs(uint64_t now_mat, uint64_t start_mat)
+ uint32_t compressor_eval_period_in_msecs = 250;
+ uint32_t compressor_sample_min_in_msecs = 500;
+ uint32_t compressor_sample_max_in_msecs = 10000;
+-uint32_t compressor_thrashing_threshold_per_10msecs = 50;
+-uint32_t compressor_thrashing_min_per_10msecs = 20;
++uint32_t compressor_thrashing_threshold_per_10msecs = VM_THRASHING_PAGES(50);
++uint32_t compressor_thrashing_min_per_10msecs = VM_THRASHING_PAGES(20);
+ 
+ /* When true, reset sample data next chance we get. */
+ static boolean_t        compressor_need_sample_reset = FALSE;
+diff --git a/osfmk/vm/vm_compressor_internal.h b/osfmk/vm/vm_compressor_internal.h
+index 8f8249d..816e8e0 100644
+--- a/osfmk/vm/vm_compressor_internal.h
++++ b/osfmk/vm/vm_compressor_internal.h
+@@ -37,6 +37,13 @@
+ #include <sys/cdefs.h>
+ #include <vm/vm_compressor_xnu.h>
+ 
++/*
++ * 抖动检测阈值按每周期页数比较，原始数值是在 16 KiB 页的机器上标定的。
++ * 它代表的是字节吞吐，4 KiB 内核同样数据要计四倍页数，按页大小缩放后
++ * 触发点与 16 KiB 设备一致（约 78 / 62 MiB/s，而不是 19 / 15）。
++ */
++#define VM_THRASHING_PAGES(pages_16k)           ((pages_16k) * (16384 / ARM_PGBYTES))
++
+ __BEGIN_DECLS
+ #if XNU_KERNEL_PRIVATE
+ 
+diff --git a/osfmk/vm/vm_phantom_cache.c b/osfmk/vm/vm_phantom_cache.c
+index 91437b3..5db4bbf 100644
+--- a/osfmk/vm/vm_phantom_cache.c
++++ b/osfmk/vm/vm_phantom_cache.c
+@@ -36,9 +36,9 @@
+ 
+ 
+ uint32_t phantom_cache_eval_period_in_msecs = 250;
+-uint32_t phantom_cache_thrashing_threshold_ssd = 1000;
++uint32_t phantom_cache_thrashing_threshold_ssd = VM_THRASHING_PAGES(1000);
+ #if !XNU_TARGET_OS_OSX
+-uint32_t phantom_cache_thrashing_threshold = 500;
++uint32_t phantom_cache_thrashing_threshold = VM_THRASHING_PAGES(500);
+ #else /* !XNU_TARGET_OS_OSX */
+ uint32_t phantom_cache_thrashing_threshold = 50;
+ #endif /* !XNU_TARGET_OS_OSX */
