@@ -73,6 +73,12 @@ jobs:
           path: /opt/unixnu-linux
           key: toolchain-${{ runner.os }}-${{ hashFiles('termux-build.sh') }}
 
+      - name: 释放磁盘（runner 只有 ~14 GB，编 LLVM 需要 20 GB）
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL                       /usr/local/share/boost /usr/local/.ghcup /opt/az /usr/share/swift 2>/dev/null || true
+          sudo apt-get clean
+          df -h / | tail -1
+
       - name: 工具链
         if: inputs.stage == 'all' || inputs.stage == 'toolchain'
         run: |
