@@ -208,6 +208,7 @@ PY
 # ---------------------------------------------------------------- 内核
 stage_kernel() {
   say "编 XNU 内核（bootstrap pass + archives + link）"
+  rm -f "$WORK/Pagani/.gitmodules"
   stage_shims
   stage_ipsw
   cd "$WORK/UniXNU"
@@ -231,8 +232,11 @@ stage_kernel() {
     # 被 SIGSTOP 停住的子进程可能是上次异常留下的
     for p in $(ps -eo pid,stat | awk '$2 ~ /^[tT]/ {print $1}'); do kill -CONT "$p" 2>/dev/null; done
   done
-  [ -f "$T/kernel/kernel.macho" ] || [ -f "$WORK/UniXNU/out/$DEVICE/$OS_PROFILE/$DEVICE/kernel/kernel.macho" ] \
-    || say "内核仍未产出，见 $T/../logs/kernel-bootstrap.log"
+  if [ ! -f "$T/kernel/kernel.macho" ] && [ ! -f "$WORK/UniXNU/out/$DEVICE/$OS_PROFILE/$DEVICE/kernel/kernel.macho" ]; then
+    tail -30 "$T/../logs/kernel-bootstrap.log" 2>/dev/null | sed 's/^/  /'
+    die "内核未产出（见上面日志尾部）"
+  fi
+  say "内核已产出：$T/kernel/kernel.macho"
 }
 
 stage_package() {
