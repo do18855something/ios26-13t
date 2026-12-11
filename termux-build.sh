@@ -264,6 +264,18 @@ stage_kernel() {
   ./unixnu defconfig oneplus13t_defconfig -D ../Pagani --os "$OS_PROFILE" || die "defconfig 失败"
 
   local T=$WORK/UniXNU/out/$DEVICE/$OS_PROFILE/$DEVICE/tree
+  # bootstrap 链接要用 .cache/fakeroot 里的 availability.pl 和 libcc_kext.a；
+  # 内层脚本只在需要时补，这里显式先做一遍，避免链接期缺文件
+  if [ ! -x "$T/.cache/fakeroot/usr/local/libexec/availability.pl" ]; then
+    say "准备 availability.pl"
+    ( cd "$T" && make -C refer/AvailabilityVersions install -j"${JOBS:-4}" \
+        OBJROOT="$T/build/availability" SYMROOT="$T/build/availability" \
+        DSTROOT="$T/.cache/fakeroot" CMAKE="$(command -v cmake)" NINJA="$(command -v ninja)" ) || true
+  fi
+  if [ ! -f "$T/.cache/fakeroot/usr/local/lib/kernel/libcc_kext.a" ]; then
+    say "准备 libcc_kext.a（prepare-xnu.py libs）"
+    ( cd "$T" && python3 scripts/linux/prepare-xnu.py libs ) || say "prepare-xnu libs 失败（继续，让内层脚本再试）"
+  fi
   local attempt
   for attempt in 1 2 3; do
     say "内核构建 第 $attempt 次"
