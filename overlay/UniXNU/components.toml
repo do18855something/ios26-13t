@@ -1,0 +1,934 @@
+schema_version = 1
+
+[[component]]
+id = "ArmCpu"
+kind = "driver"
+function = "ARM generic interrupt controller and timer"
+scope = "arm64"
+repository = "https://github.com/UniXNU/ArmCpu.git"
+revision = "7620b6517dd101e13467d1bf7eb27602ea6b2d2a"
+path = "drivers/ArmCpu"
+hardware = ["ARM GICv3", "ARM generic timer"]
+os_abi = ["ipados-17.7.11-21H461"]
+board_dependencies = []
+verified_devices = []
+dependencies = []
+source_files = ["ArmCpu.cpp", "ArmCpuSleep.h"]
+runtime_identifiers = ["ArmCpu.cpp", "org.blu-sharky.ArmCpu", "ArmCpu"]
+build_stage = "kernel"
+build = ["build-arm-driver.py", "ArmCpu"]
+outputs = ["build/armcpu/libArmCpu.a"]
+
+[[component]]
+id = "ArmDTPlatform"
+kind = "driver"
+function = "Device-tree platform expert"
+scope = "arm64"
+repository = "https://github.com/UniXNU/ArmDTPlatform.git"
+revision = "e8bd8d5de395c6cbc00d762c1bef57dbd15a448d"
+path = "drivers/ArmDTPlatform"
+hardware = ["ARM64"]
+os_abi = ["ipados-17.7.11-21H461"]
+board_dependencies = []
+verified_devices = []
+dependencies = []
+source_files = ["ArmDTPlatform.cpp"]
+runtime_identifiers = ["ArmDTPlatform.cpp", "org.blu-sharky.ArmDTPlatform", "ArmDTPlatform"]
+build_stage = "kernel"
+build = ["build-arm-driver.py", "ArmDTPlatform"]
+outputs = ["build/armdt-platform/libArmDTPlatform.a"]
+
+[[component]]
+id = "ArmVirtPlatform"
+kind = "driver"
+function = "QEMU virt platform expert"
+scope = "platform"
+repository = "https://github.com/UniXNU/ArmVirtPlatform.git"
+revision = "d1423a8bceac4be0478a93d9173587111c040084"
+path = "drivers/ArmVirtPlatform"
+hardware = ["QEMU virt ARM64"]
+os_abi = ["ipados-17.7.11-21H461"]
+board_dependencies = []
+verified_devices = []
+dependencies = []
+source_files = ["ArmVirtPlatform.cpp"]
+runtime_identifiers = ["ArmVirtPlatform.cpp", "org.blu-sharky.ArmVirtPlatform", "ArmVirtPlatform"]
+build_stage = "kernel"
+build = ["build-arm-driver.py", "ArmVirtPlatform"]
+outputs = ["build/armvirt-platform/libArmVirtPlatform.a"]
+
+[[component]]
+id = "DarwinBoot"
+kind = "driver"
+function = "UEFI XNU loader"
+scope = "firmware"
+repository = "https://github.com/UniXNU/DarwinBoot.git"
+revision = "59fcf5d493a579d1a8a81b758a06686ff23f3910"
+path = "drivers/DarwinBoot"
+hardware = ["ARM64 UEFI"]
+os_abi = []
+board_dependencies = []
+verified_devices = []
+dependencies = []
+source_files = []
+runtime_identifiers = []
+build_stage = "firmware"
+build = []
+outputs = []
+
+[[component]]
+id = "Adreno740"
+repository_id = 1426848889
+kind = "driver"
+function = "A740 kernel GPU driver"
+scope = "gpu"
+repository = "https://github.com/UniXNU/Adreno740.git"
+revision = "a8a41de8c65c903887083ad7e02ef2b69ab8cbde"
+path = "drivers/Adreno740"
+hardware = ["Adreno 740", "SM8550"]
+os_abi = ["ipados-17.7.11-21H461"]
+board_dependencies = ["ZAP firmware", "GPU power policy", "reserved memory"]
+verified_devices = ["sheng"]
+dependencies = ["Sm8550Platform", "AdrenoPM4", "AdrenoFirmware", "ArmSmmu4K"]
+source_files = ["NativeAdrenoService.cpp"]
+runtime_identifiers = ["NativeAdreno", "NativeAdrenoService.cpp", "org.blu-sharky.NativeAdreno", "NativeAdrenoGpuService", "NativeAdrenoSmmuService", "NativeAdrenoGmuService"]
+build_stage = "kernel"
+build = ["build-arm-driver.py", "Adreno740"]
+outputs = ["build/adreno740/libAdreno740.a"]
+legacy_name = "NativeAdreno"
+legacy_outputs = { "build/native-adreno/libNativeAdreno.a" = "build/adreno740/libAdreno740.a" }
+
+[[component]]
+id = "AdrenoMetal"
+repository_id = 1426849428
+kind = "driver"
+function = "Metal frontend through metal2vulkan and Turnip"
+scope = "graphics"
+repository = "https://github.com/UniXNU/AdrenoMetal.git"
+revision = "bfb49d4e7230e03898a51dea0d51c2ba79e69645"
+path = "drivers/AdrenoMetal"
+hardware = ["Turnip Darwin backend", "kernel GPU user-client ABI"]
+os_abi = ["ipados-17.7.11-21H461", "macos-27.3-26C5035r"]
+board_dependencies = ["display integration", "shader cache"]
+verified_devices = ["sheng"]
+dependencies = ["Adreno740", "AdrenoPM4"]
+source_files = ["NativeAdrenoMetalPlugin.mm", "NativeBridgeMetalFrontend.mm", "bridge/NativeMetalBridge.rs"]
+runtime_identifiers = ["NativeMetal", "NativeAdrenoMetalPlugin.mm", "NativeBridgeMetalFrontend.mm", "bridge/NativeMetalBridge.rs", "NativeAdrenoMetal.bundle", "NativeAdrenoMetal", "org.blu-sharky.NativeAdrenoMetal", "libvulkan_freedreno.dylib"]
+build_stage = "payload"
+build = ["build-adreno-metal-plugin.py"]
+outputs = ["build/adreno-metal-plugin/NativeAdrenoMetal.bundle"]
+legacy_name = "NativeMetal"
+
+[[component]]
+id = "ShengUfs"
+repository_id = 1426850705
+kind = "driver"
+function = "SM8550 UFS transport and sheng persistent storage"
+scope = "board"
+repository = "https://github.com/UniXNU/ShengUfs.git"
+revision = "8f7ea0f20edef952a62233275c2e1ac659f281e2"
+path = "drivers/ShengUfs"
+hardware = ["SM8550 UFS controller"]
+os_abi = ["ipados-17.7.11-21H461", "macos-27.3-26C5035r"]
+board_dependencies = ["sheng userdata layout", "SM8550 clocks and SMMU"]
+verified_devices = ["sheng"]
+dependencies = ["VirtioMmioBlock", "VerifiedRoot"]
+source_files = ["NativeUfs.cpp"]
+runtime_identifiers = ["NativeUfs", "NativeUfs.cpp", "org.blu-sharky.NativeUfs"]
+build_stage = "kernel"
+build = ["build-arm-driver.py", "ShengUfs"]
+outputs = ["build/sheng-ufs/libShengUfs.a"]
+legacy_name = "NativeUfs"
+legacy_outputs = { "build/native-ufs/libNativeUfs.a" = "build/sheng-ufs/libShengUfs.a" }
+
+[[component]]
+id = "ShengHidInput"
+repository_id = 1426849181
+kind = "driver"
+function = "sheng touch input through IOHIDDevice"
+scope = "board"
+repository = "https://github.com/UniXNU/ShengHidInput.git"
+revision = "114061452959a547aaa08f9ca5aa54033394ca2f"
+path = "drivers/ShengHidInput"
+hardware = ["sheng touch event source"]
+os_abi = ["ipados-17.7.11-21H461"]
+board_dependencies = ["touch coordinates and event globals"]
+verified_devices = ["sheng"]
+dependencies = ["ShengNovatekTouch"]
+source_files = ["NativeHidInput.cpp"]
+runtime_identifiers = ["NativeHidInput", "NativeHidInput.cpp"]
+build_stage = "kernel"
+build = ["build-sheng-hid-input.py"]
+outputs = ["build/sheng-hid-input/libShengHidInput.a", "build/sheng-hid-input/NativeHidInput.late.o"]
+legacy_name = "NativeHidInput"
+
+[[component]]
+id = "ShengNovatekTouch"
+repository_id = 1426851990
+kind = "driver"
+function = "NT36532 touch protocol and sheng sensor configuration"
+scope = "board"
+repository = "https://github.com/UniXNU/ShengNovatekTouch.git"
+revision = "988239b0b146cad7399892b9e9916895b95448af"
+path = "drivers/ShengNovatekTouch"
+hardware = ["Novatek NT36532/NT36532E"]
+os_abi = ["ipados-17.7.11-21H461"]
+board_dependencies = ["sheng sensor matrix and coordinates"]
+verified_devices = ["sheng"]
+dependencies = ["QcomGeniSpi"]
+source_files = ["NvtTouchCore.c"]
+runtime_identifiers = ["NativeNovatekTouch", "NvtTouchCore.c"]
+build_stage = "embedded"
+build = []
+outputs = []
+legacy_name = "NativeNovatekTouch"
+
+[[component]]
+id = "QcomGeniSpi"
+repository_id = 1426849026
+kind = "driver"
+function = "Qualcomm GENI SPI controller operations"
+scope = "controller"
+repository = "https://github.com/UniXNU/QcomGeniSpi.git"
+revision = "eac47baefe6a5d2368a70351e6ad1b6361bedbe2"
+path = "drivers/QcomGeniSpi"
+hardware = ["Qualcomm GENI SPI"]
+os_abi = ["ipados-17.7.11-21H461"]
+board_dependencies = ["MMIO and DMA callbacks", "clocks and pins"]
+verified_devices = []
+dependencies = []
+source_files = ["GeniSpi.c"]
+runtime_identifiers = ["NativeGeniSpi", "GeniSpi.c"]
+build_stage = "embedded"
+build = []
+outputs = []
+legacy_name = "NativeGeniSpi"
+
+[[component]]
+id = "GopFramebuffer"
+repository_id = 1426849559
+kind = "driver"
+function = "UEFI GOP framebuffer and MobileFramebuffer integration"
+scope = "display"
+repository = "https://github.com/UniXNU/GopFramebuffer.git"
+revision = "2bb3503f0d6206a14011abe5104448e82700f19d"
+path = "drivers/GopFramebuffer"
+hardware = ["UEFI GOP framebuffer"]
+os_abi = ["ipados-17.7.11-21H461", "ipados-27.0.1-24A446"]
+board_dependencies = ["framebuffer handoff", "display power hooks"]
+verified_devices = ["sheng"]
+dependencies = []
+source_files = ["NativeMobileDisplay.cpp", "NativeLegacyDisplay.cpp"]
+runtime_identifiers = ["NativeMobileDisplay", "NativeMobileDisplay.cpp", "NativeLegacyDisplay.cpp"]
+build_stage = "embedded"
+build = []
+outputs = ["build/gop-framebuffer/libGopFramebuffer.a", "build/gop-framebuffer/libGopFramebuffer.late.a"]
+legacy_name = "NativeMobileDisplay"
+legacy_outputs = { "build/native-mobile-display/libNativeMobileDisplay.late.a" = "build/gop-framebuffer/libGopFramebuffer.late.a" }
+
+[[component]]
+id = "SoftwareAES"
+repository_id = 1426848774
+kind = "driver"
+function = "Software AES-CBC through IOAESAccelerator"
+scope = "os"
+repository = "https://github.com/UniXNU/SoftwareAES.git"
+revision = "e060206f9128b40569edf12b46991828fa4633d3"
+path = "drivers/SoftwareAES"
+hardware = ["XNU AES routines"]
+os_abi = ["ipados-17.7.11-21H461"]
+board_dependencies = []
+verified_devices = []
+dependencies = []
+source_files = ["NativeAES.cpp"]
+runtime_identifiers = ["NativeAES", "NativeAES.cpp"]
+build_stage = "kernel"
+build = ["build-arm-driver.py", "SoftwareAES"]
+outputs = ["build/software-aes/libSoftwareAES.a"]
+legacy_name = "NativeAES"
+legacy_outputs = { "build/native-aes/libNativeAES.a" = "build/software-aes/libSoftwareAES.a" }
+
+[[component]]
+id = "AppleKeyStoreState"
+repository_id = 1426849312
+kind = "driver"
+function = "AppleKeyStore state and selector handling"
+scope = "os"
+repository = "https://github.com/UniXNU/AppleKeyStoreState.git"
+revision = "309cf58559f4671cc8541c9375440801a698c671"
+path = "drivers/AppleKeyStoreState"
+hardware = ["AppleKeyStore ABI"]
+os_abi = ["ipados-17.7.11-21H461", "ipados-27.0.1-24A446", "macos-27.3-26C5035r"]
+board_dependencies = ["platform state callbacks"]
+verified_devices = []
+dependencies = []
+source_files = ["NativeKeyStoreEvents.cpp"]
+runtime_identifiers = ["NativeKeyStoreEvents", "NativeKeyStoreEvents.cpp"]
+build_stage = "kernel"
+build = ["build-arm-driver.py", "AppleKeyStoreState"]
+outputs = ["build/apple-key-store-state/libAppleKeyStoreState.a"]
+legacy_name = "NativeKeyStoreEvents"
+legacy_outputs = { "build/native-keystore-events/libNativeKeyStoreEvents.a" = "build/apple-key-store-state/libAppleKeyStoreState.a" }
+
+[[component]]
+id = "RamBlock"
+repository_id = 1426849698
+kind = "driver"
+function = "RAM-backed block device and sparse seed storage"
+scope = "storage"
+repository = "https://github.com/UniXNU/RamBlock.git"
+revision = "00a6e5dd6bb1709e817e13daec7986308cfb6d0f"
+path = "drivers/RamBlock"
+hardware = ["RAM block backing"]
+os_abi = ["ipados-17.7.11-21H461"]
+board_dependencies = ["optional persistent storage backend"]
+verified_devices = []
+dependencies = []
+source_files = ["NativeRamBlock.cpp"]
+runtime_identifiers = ["NativeRamBlock", "NativeRamBlock.cpp"]
+build_stage = "kernel"
+build = ["build-arm-driver.py", "RamBlock"]
+outputs = ["build/ram-block/libRamBlock.a"]
+legacy_name = "NativeRamBlock"
+legacy_outputs = { "build/native-ram-block/libNativeRamBlock.a" = "build/ram-block/libRamBlock.a" }
+
+[[component]]
+id = "VirtioMmioBlock"
+repository_id = 1426850865
+kind = "driver"
+function = "VirtIO MMIO read-only block transport"
+scope = "protocol"
+repository = "https://github.com/UniXNU/VirtioMmioBlock.git"
+revision = "4e1013eb8c45077b57f8d38d61b389fe899ea1c3"
+path = "drivers/VirtioMmioBlock"
+hardware = ["VirtIO 1.2 modern MMIO split queues"]
+os_abi = ["ipados-17.7.11-21H461"]
+board_dependencies = []
+verified_devices = []
+dependencies = []
+source_files = ["NativeVirtioBlock.cpp"]
+runtime_identifiers = ["NativeVirtioBlock", "NativeVirtioBlock.cpp"]
+build_stage = "kernel"
+build = ["build-arm-driver.py", "VirtioMmioBlock"]
+outputs = ["build/virtio-mmio-block/libVirtioMmioBlock.a"]
+legacy_name = "NativeVirtioBlock"
+legacy_outputs = { "build/native-virtio-block/libNativeVirtioBlock.a" = "build/virtio-mmio-block/libVirtioMmioBlock.a" }
+
+[[component]]
+id = "VirtioMmioConsole"
+repository_id = 1426850991
+kind = "driver"
+function = "VirtIO MMIO console transport"
+scope = "protocol"
+repository = "https://github.com/UniXNU/VirtioMmioConsole.git"
+revision = "70253216890b2afcaa6333948726f896f84fc757"
+path = "drivers/VirtioMmioConsole"
+hardware = ["VirtIO 1.2 modern MMIO split queues"]
+os_abi = ["ipados-17.7.11-21H461"]
+board_dependencies = []
+verified_devices = []
+dependencies = []
+source_files = ["NativeVirtioConsole.cpp"]
+runtime_identifiers = ["NativeVirtioConsole", "NativeVirtioConsole.cpp"]
+build_stage = "kernel"
+build = ["build-arm-driver.py", "VirtioMmioConsole"]
+outputs = ["build/virtio-mmio-console/libVirtioMmioConsole.a"]
+legacy_name = "NativeVirtioConsole"
+legacy_outputs = { "build/native-virtio-console/libNativeVirtioConsole.a" = "build/virtio-mmio-console/libVirtioMmioConsole.a" }
+
+[[component]]
+id = "XnuPrelink"
+repository_id = 1426851690
+kind = "kit"
+function = "XNU kernelcache prelink and ABI inspection"
+scope = "tool"
+repository = "https://github.com/UniXNU/XnuPrelink.git"
+revision = "34c80648e10bb08c13c44502e165fab37342049f"
+path = "kits/XnuPrelink"
+hardware = []
+os_abi = []
+board_dependencies = []
+verified_devices = []
+dependencies = []
+source_files = ["emit_prelink.py", "native_prelink.py"]
+runtime_identifiers = ["NativePrelink", "emit_prelink.py", "native_prelink.py"]
+build_stage = "prelink"
+build = []
+outputs = []
+legacy_name = "NativePrelink"
+
+[[component]]
+id = "AdrenoPM4"
+kind = "kit"
+function = "Adreno PM4 packet encoding and A740 command helpers"
+scope = "gpu"
+repository = "https://github.com/UniXNU/AdrenoPM4.git"
+revision = "282606b528b2595bc4274ea7490b62b323f35a5f"
+path = "kits/AdrenoPM4"
+hardware = ["Adreno packet type 4 and 7", "A740 command layouts"]
+os_abi = []
+board_dependencies = []
+verified_devices = []
+dependencies = []
+source_files = ["AdrenoPM4.c"]
+runtime_identifiers = ["AdrenoPM4.c"]
+build_stage = "embedded"
+build = []
+outputs = []
+
+[[component]]
+id = "AdrenoFirmware"
+kind = "kit"
+function = "Adreno firmware and HFI protocol support"
+scope = "gpu"
+repository = "https://github.com/UniXNU/AdrenoFirmware.git"
+revision = "20ad3d7aca14bd46aecab6335c780f5413fa054b"
+path = "kits/AdrenoFirmware"
+hardware = ["Adreno A6xx/A7xx HFI"]
+os_abi = []
+board_dependencies = ["platform firmware and startup inputs"]
+verified_devices = []
+dependencies = []
+source_files = ["AdrenoFirmware.c", "AdrenoHfi.c"]
+runtime_identifiers = ["AdrenoFirmware.c", "AdrenoHfi.c"]
+build_stage = "embedded"
+build = []
+outputs = []
+
+[[component]]
+id = "ArmSmmu4K"
+kind = "kit"
+function = "ARM SMMU translation with 4 KiB pages"
+scope = "controller"
+repository = "https://github.com/UniXNU/ArmSmmu4K.git"
+revision = "83969cd874503e65997ff7639f7dcf3d0a92cd17"
+path = "kits/ArmSmmu4K"
+hardware = ["ARM SMMU", "MMU-500"]
+os_abi = []
+board_dependencies = ["stream ownership", "hardware readback policy"]
+verified_devices = []
+dependencies = []
+source_files = []
+runtime_identifiers = []
+build_stage = "embedded"
+build = []
+outputs = []
+
+[[component]]
+id = "AirNir"
+kind = "kit"
+function = "AIR shader translation support"
+scope = "graphics"
+repository = "https://github.com/UniXNU/AirNir.git"
+revision = "b356371a74cd158c2902f4886f373ebb0f833a36"
+path = "kits/AirNir"
+hardware = ["AIR and NIR interfaces"]
+os_abi = []
+board_dependencies = []
+verified_devices = []
+dependencies = []
+source_files = []
+runtime_identifiers = []
+build_stage = "embedded"
+build = []
+outputs = []
+
+[[component]]
+id = "VerifiedRoot"
+kind = "kit"
+function = "Authenticated block reads"
+scope = "storage"
+repository = "https://github.com/UniXNU/VerifiedRoot.git"
+revision = "974f043d0c71ba2e60331483a41c6c6d35274ee3"
+path = "kits/VerifiedRoot"
+hardware = []
+os_abi = []
+board_dependencies = ["signed volume policy"]
+verified_devices = []
+dependencies = []
+source_files = []
+runtime_identifiers = []
+build_stage = "embedded"
+build = []
+outputs = []
+
+[[component]]
+id = "Sm8550Platform"
+kind = "kit"
+function = "SM8550 GPU platform operations"
+scope = "soc"
+repository = "https://github.com/UniXNU/UniXNU-sm8550-common.git"
+revision = "a9f45dc60c035084b95463781538380f4c3606c9"
+path = "kits/Sm8550Platform"
+hardware = ["Qualcomm SM8550"]
+os_abi = []
+board_dependencies = ["GPU firmware and power inputs"]
+verified_devices = []
+dependencies = ["AdrenoFirmware", "ArmSmmu4K"]
+source_files = ["ShengGmu.c", "ShengGpuSmmu.c", "ShengGmuCommandDb.c"]
+runtime_identifiers = ["ShengGmu.c", "ShengGpuSmmu.c", "ShengGmuCommandDb.c"]
+build_stage = "embedded"
+build = []
+outputs = []
+
+[[component]]
+id = "Ath12kWifi"
+repository_id = 1431462336
+kind = "driver"
+function = "ath12k Wi-Fi transport with MHI and QRTR"
+scope = "controller"
+repository = "https://github.com/UniXNU/Ath12kWifi.git"
+revision = "61c3fac122ccfdc54c4adc70eae93c545918928c"
+path = "drivers/Ath12kWifi"
+legacy_name = "NativeWifi"
+hardware = ["ath12k PCI devices", "qcc2072, qcn9274, and wcn7850 build inputs"]
+os_abi = ["nw_abi platform interface"]
+board_dependencies = ["PCI configuration, BAR, MSI, and DMA operations"]
+verified_devices = []
+dependencies = []
+source_files = ["include/nw_abi.h"]
+runtime_identifiers = ["nw_board", "nw_abi"]
+build_stage = "embedded"
+build = []
+outputs = []
+
+[[component]]
+id = "QcaBluetooth"
+repository_id = 1447347374
+kind = "driver"
+function = "Qualcomm Bluetooth over GENI UART for Apple's native stack"
+scope = "controller"
+repository = "https://github.com/UniXNU/QcaBluetooth.git"
+revision = "a47409377c4f150fa8a92e5c6199a1c9bb376e2b"
+path = "drivers/QcaBluetooth"
+hardware = ["Qualcomm WCN7850 UART controller", "Qualcomm GENI UART"]
+os_abi = ["ipados-27.0.1-24A446", "macos-27.3-26C5035r"]
+board_dependencies = ["WCN power, clocks, pins and IRQs", "mapped DMA addresses", "firmware files"]
+verified_devices = ["sheng"]
+dependencies = []
+source_files = ["include/qbt.h", "include/qbt_geni.h", "include/qbt_transport.h"]
+runtime_identifiers = ["qbt_transport", "com.apple.uart.sk.bluetooth", "kern.qbt_boot", "kern.qbt_power_on", "kern.qbt_firmware"]
+build_stage = "embedded"
+build = []
+outputs = []
+
+[[component]]
+id = "QcomDwc3"
+repository_id = 1448436865
+kind = "driver"
+function = "Qualcomm DWC3 USB device and host controller for Apple's native stacks"
+scope = "controller"
+repository = "https://github.com/UniXNU/QcomDwc3.git"
+revision = "d4e96f322ed9cbf32845d08db6da24e09bb77ca8"
+path = "drivers/QcomDwc3"
+hardware = ["Qualcomm DWC3 USB controller", "Synopsys eUSB2 PHY and PM8550B repeater", "QMP USB3/DP PHY", "PS5169 retimer"]
+os_abi = ["ipados-27.0.1-24A446"]
+board_dependencies = ["USB rails and clocks", "stage 1 SMMU context", "UCSI over the charger channel", "prelink roots for the USB stacks"]
+verified_devices = ["sheng"]
+dependencies = []
+source_files = ["QcomDwc3.cpp", "QcomEusb2Phy.h", "QcomQmpUsb3.h", "QcomUcsi.h"]
+runtime_identifiers = ["QcomDwc3Xdci", "QcomDwc3Xhci", "qcom_dwc3_bring_up", "qcom_dwc3_publish", "native_usb_stats"]
+build_stage = "embedded"
+build = []
+outputs = []
+
+[[component]]
+id = "ShengPreflight"
+kind = "driver"
+function = "sheng firmware preflight"
+scope = "board"
+repository = "https://github.com/UniXNU/ShengPreflight.git"
+revision = "9cfc8d2c8d77f2008ba228fa6eff83d2c7ab7fd2"
+path = "drivers/ShengPreflight"
+hardware = ["Xiaomi Pad 6S Pro"]
+os_abi = ["UEFI"]
+board_dependencies = ["sheng firmware resources"]
+verified_devices = ["sheng"]
+dependencies = []
+source_files = []
+runtime_identifiers = ["ShengPreflight"]
+build_stage = "firmware"
+build = []
+outputs = []
+
+[[component]]
+id = "QcomBaseband"
+repository_id = 1443386546
+kind = "driver"
+function = "Qualcomm baseband IOKit bridge, QMUX/QRTR and IPA v4.2"
+scope = "modem"
+repository = "https://github.com/UniXNU/QcomBaseband.git"
+revision = "dd0199cf3300764ed52b23f4a47761f91fab21a2"
+path = "drivers/QcomBaseband"
+hardware = ["Qualcomm QMI over QRTR", "SC7180 IPA v4.2 reference"]
+os_abi = ["ipados-17.7.11-21H461 AppleBaseband IOUserClient"]
+board_dependencies = ["modem power and firmware boot", "GLINK/QRTR transport and rmtfs", "DMA and EFS/NV storage", "cellular ADT and firmware packaging", "raw-IP transport on the QRTR/IPA owner thread"]
+verified_devices = []
+dependencies = []
+source_files = ["baseband/coachz_baseband.cpp", "baseband/QcomBaseband.h", "baseband/coachz_bb_pdp.cpp", "baseband/coachz_bb_pdp.h", "ipa/coachz_ipa_kernel.h", "platform/coachz/coachz_modem.c"]
+runtime_identifiers = ["AppleBaseband", "AppleBasebandPCIControl", "AppleBasebandPCIInterface", "AppleIPAppender", "AppleBasebandPCIMAVPDPManager", "coachz_baseband_configure", "coachz_modem_configure", "coachz_modem_data_send", "coachz_modem_data_receiver", "pdp_ip0", "pdp_ip1", "pdp_ip2", "pdp_ip3"]
+build_stage = "kernel"
+build = ["build-qcom-baseband.py"]
+outputs = ["build/qcom-baseband/libQcomBaseband.a"]
+
+# ---- 一加 13T 设备组件（本地生成，对应 IssacL04/UniXNU-Pagani-Drivers）----
+
+[[component]]
+id = "Adreno830"
+kind = "driver"
+path = "drivers/Adreno830"
+repository = "https://github.com/IssacL04/UniXNU-Pagani-Drivers.git"
+revision = "c888efd3ce1b817d13f28783a77cf689cb2255c9"
+build_stage = "kernel"
+source_files = ["A830Cp.cpp", "A830Cp.h", "A830Dcvs.cpp", "A830Dcvs.h", "A830Fence.cpp", "A830Fence.h", "A830Gmu.cpp", "A830Gmu.h", "A830GmuFirmware.cpp", "A830GmuFirmware.h", "A830Hfi.cpp", "A830Hfi.h", "A830HwInit.h", "A830Irq.cpp", "A830Irq.h", "A830PowerState.cpp", "A830PowerState.h", "A830Profile.h", "A830Recovery.cpp", "A830Recovery.h", "A830Regs.h", "A830Sched.h", "A830SelfTest.cpp", "A830SelfTest.h", "A830Smmu.cpp", "A830Smmu.h", "A830Trace.h", "A830Votes.cpp", "A830Votes.h", "A830Zap.cpp", "A830Zap.h", "Adreno830Board.h", "Adreno830Device.h", "Adreno830Start.cpp", "Adreno830Start.h", "Adreno830Status.cpp", "Adreno830Status.h", "NativeAdrenoABI.h", "NativeAdrenoAccelerator.cpp", "NativeAdrenoBoard.cpp", "NativeAdrenoBoard.h", "NativeAdrenoClient.cpp", "NativeAdrenoClient.h", "NativeAdrenoCpu.cpp", "NativeAdrenoFirmware.cpp", "NativeAdrenoFirmware.h", "NativeAdrenoFirmwareDefaults.cpp", "NativeAdrenoGmuContext.cpp", "NativeAdrenoGmuContext.h", "NativeAdrenoGmuMemory.cpp", "NativeAdrenoGmuMemory.h", "NativeAdrenoGpuContext.cpp", "NativeAdrenoGpuContext.h", "NativeAdrenoHandleIndex.h", "NativeAdrenoKernelTime.cpp", "NativeAdrenoKernelTime.h", "NativeAdrenoKopt.h", "NativeAdrenoMemory.cpp", "NativeAdrenoMemory.h", "NativeAdrenoMeter.h", "NativeAdrenoPublish.cpp", "NativeAdrenoPublish.h", "NativeAdrenoPwrup.cpp", "NativeAdrenoPwrup.h", "NativeAdrenoRing.cpp", "NativeAdrenoRing.h", "NativeAdrenoSha256.cpp", "NativeAdrenoSha256.h", "NativeAdrenoSmmuContext.cpp", "NativeAdrenoSmmuContext.h", "NativeAdrenoSmmuMemory.cpp", "NativeAdrenoSmmuMemory.h", "NativeAdrenoStatus.h", "NativeAdrenoSubmit.cpp", "NativeAdrenoSubmit.h", "NativeAdrenoTimer.cpp", "NativeAdrenoTimer.h", "NativeAdrenoUserClient.cpp", "NativeAdrenoUserClient.h", "NativeAdrenoVm.cpp", "NativeAdrenoVm.h", "NativeAdrenoVmAlias.h", "NativeGpuTrace.h", "NativeGpuTraceStore.h"]
+build = ["build-arm-driver.py", "Adreno830"]
+outputs = ["build/adreno830/libAdreno830.a"]
+dependencies = []
+
+[[component]]
+id = "BootProgress"
+kind = "driver"
+path = "drivers/BootProgress"
+repository = "https://github.com/IssacL04/UniXNU-Pagani-Drivers.git"
+revision = "c888efd3ce1b817d13f28783a77cf689cb2255c9"
+build_stage = "kernel"
+source_files = ["BootProgress.c", "CpuClock.h", "CrashTrace.h", "Entry.S", "FrameRate.h", "GunyahWdog.c", "GunyahWdog.h", "PeripheralStatus.h", "RamoopsLog.c", "RamoopsLog.h", "StallProbe.h", "UfsLog.c", "UfsLog.h"]
+build = []
+outputs = []
+dependencies = []
+
+[[component]]
+id = "NativeAES"
+kind = "driver"
+path = "drivers/NativeAES"
+repository = "https://github.com/IssacL04/UniXNU-Pagani-Drivers.git"
+revision = "c888efd3ce1b817d13f28783a77cf689cb2255c9"
+build_stage = "kernel"
+source_files = ["NativeAES.cpp", "OriginalAESABI.h"]
+build = ["build-arm-driver.py", "NativeAES"]
+outputs = ["build/native-a-e-s/libNativeAES.a"]
+dependencies = []
+
+[[component]]
+id = "NativeKeyStoreEvents"
+kind = "driver"
+path = "drivers/NativeKeyStoreEvents"
+repository = "https://github.com/IssacL04/UniXNU-Pagani-Drivers.git"
+revision = "c888efd3ce1b817d13f28783a77cf689cb2255c9"
+build_stage = "kernel"
+source_files = ["NativeKeyStoreEvents.cpp"]
+build = []
+outputs = []
+dependencies = []
+
+[[component]]
+id = "NativeMobileDisplay"
+kind = "driver"
+path = "drivers/NativeMobileDisplay"
+repository = "https://github.com/IssacL04/UniXNU-Pagani-Drivers.git"
+revision = "c888efd3ce1b817d13f28783a77cf689cb2255c9"
+build_stage = "kernel"
+source_files = ["DpuProbe.cpp", "NativeDisplayTiming.h", "NativeDpu.h", "NativeDpuRows.h", "NativeGOPMappingCache.h", "NativeGOPPresenter.cpp", "NativeGOPWire.h", "NativeGpuTrace.h", "NativeLegacyDisplay.cpp", "NativeLegacyRequest.h", "NativeLegacySourceCache.h", "NativeMobileDisplay.cpp", "NativeScanoutFlip.h", "OriginalMobileFramebufferABI.h"]
+build = ["build-arm-driver.py", "NativeMobileDisplay"]
+outputs = ["build/native-mobile-display/libNativeMobileDisplay.a"]
+dependencies = []
+
+[[component]]
+id = "NativeRamBlock"
+kind = "driver"
+path = "drivers/NativeRamBlock"
+repository = "https://github.com/IssacL04/UniXNU-Pagani-Drivers.git"
+revision = "c888efd3ce1b817d13f28783a77cf689cb2255c9"
+build_stage = "kernel"
+source_files = ["DirectDisk.h", "NativeRamBlock.cpp", "PersistOverlay.h", "SeedDisk.h", "SparseDisk.h"]
+build = ["build-arm-driver.py", "NativeRamBlock"]
+outputs = ["build/native-ram-block/libNativeRamBlock.a"]
+dependencies = []
+
+[[component]]
+id = "NativeUfs"
+kind = "driver"
+path = "drivers/NativeUfs"
+repository = "https://github.com/IssacL04/UniXNU-Pagani-Drivers.git"
+revision = "c888efd3ce1b817d13f28783a77cf689cb2255c9"
+build_stage = "kernel"
+source_files = ["GccUfs.h", "LogInterface.h", "LogWindow.h", "LunDiscovery.h", "NativeUfs.cpp", "NativeUfsLog.h", "NativeUfsPart.h", "PartitionTable.h", "RootCommands.h", "RootDiagnostics.h", "RootLayout.h", "RootPublication.h", "RootQueue.h", "RootTransportLayout.h", "RootWindowRead.h", "SmmuTakeover.h", "TransferPoll.h"]
+build = ["build-native-ufs.py", "NativeUfs"]
+outputs = []
+dependencies = []
+
+[[component]]
+id = "NativeVirtioBlock"
+kind = "driver"
+path = "drivers/NativeVirtioBlock"
+repository = "https://github.com/IssacL04/UniXNU-Pagani-Drivers.git"
+revision = "c888efd3ce1b817d13f28783a77cf689cb2255c9"
+build_stage = "kernel"
+source_files = ["NativeVirtioBlock.cpp", "VerifiedBlockPolicy.h"]
+build = ["build-arm-driver.py", "NativeVirtioBlock"]
+outputs = ["build/native-virtio-block/libNativeVirtioBlock.a"]
+dependencies = []
+
+[[component]]
+id = "PaganiAdsp"
+kind = "driver"
+path = "drivers/PaganiAdsp"
+repository = "https://github.com/IssacL04/UniXNU-Pagani-Drivers.git"
+revision = "c888efd3ce1b817d13f28783a77cf689cb2255c9"
+build_stage = "kernel"
+source_files = ["AdspCore.c", "AdspCore.h", "AdspFirmware.c", "AdspFirmware.h", "AdspPlatform.c", "AdspPlatform.h", "AdspQrtr.c", "AdspUtil.h", "FatVolume.c", "FatVolume.h", "PaganiAdsp.cpp", "PaganiAdsp.h", "QcomGlink.c", "QcomGlink.h", "QcomMdt.c", "QcomMdt.h", "QcomQrtr.c", "QcomQrtr.h", "QcomSmem.c", "QcomSmem.h", "QcomSmp2p.c", "QcomSmp2p.h"]
+build = ["build-arm-driver.py", "PaganiAdsp"]
+outputs = ["build/pagani-adsp/libPaganiAdsp.a"]
+dependencies = []
+
+[[component]]
+id = "PaganiArmCpu"
+kind = "driver"
+path = "drivers/PaganiArmCpu"
+repository = "https://github.com/IssacL04/UniXNU-Pagani-Drivers.git"
+revision = "c888efd3ce1b817d13f28783a77cf689cb2255c9"
+build_stage = "kernel"
+source_files = ["ArmCpu.cpp", "ArmCpuSpiGate.h", "CpuFreqGovernor.h", "PsciIdle.h", "ScmiPerf.h"]
+build = ["build-arm-driver.py", "PaganiArmCpu"]
+outputs = ["build/pagani-arm-cpu/libPaganiArmCpu.a"]
+dependencies = []
+
+[[component]]
+id = "PaganiArmDTPlatform"
+kind = "driver"
+path = "drivers/PaganiArmDTPlatform"
+repository = "https://github.com/IssacL04/UniXNU-Pagani-Drivers.git"
+revision = "c888efd3ce1b817d13f28783a77cf689cb2255c9"
+build_stage = "kernel"
+source_files = ["ArmDTPlatform.cpp", "PlatformHalt.h", "PlatformRtc.h"]
+build = []
+outputs = []
+dependencies = []
+
+[[component]]
+id = "PaganiAudio"
+kind = "driver"
+path = "drivers/PaganiAudio"
+repository = "https://github.com/IssacL04/UniXNU-Pagani-Drivers.git"
+revision = "c888efd3ce1b817d13f28783a77cf689cb2255c9"
+build_stage = "kernel"
+source_files = ["PaganiAudio.cpp", "PaganiAudioAbi.h", "PaganiAudioEngine.c", "PaganiAudioEngine.h", "PaganiAudioHaptics.c", "PaganiAudioHaptics.h", "PaganiAudioService.cpp"]
+build = ["build-arm-driver.py", "PaganiAudio"]
+outputs = ["build/pagani-audio/libPaganiAudio.a"]
+dependencies = []
+
+[[component]]
+id = "PaganiBattery"
+kind = "driver"
+path = "drivers/PaganiBattery"
+repository = "https://github.com/IssacL04/UniXNU-Pagani-Drivers.git"
+revision = "c888efd3ce1b817d13f28783a77cf689cb2255c9"
+build_stage = "kernel"
+source_files = ["BatteryBattmgr.c", "BatteryBattmgr.h", "BatteryCore.c", "BatteryCore.h", "BatteryGauge.c", "BatteryGauge.h", "BatteryI2c.c", "BatteryI2c.h", "BatteryProps.c", "BatteryProps.h", "BatterySpmi.c", "BatterySpmi.h", "BatteryText.h", "BatteryUsb.c", "BatteryUsb.h", "PaganiBattery.cpp", "PaganiBattery.h", "PaganiBatteryService.cpp"]
+build = ["build-arm-driver.py", "PaganiBattery"]
+outputs = ["build/pagani-battery/libPaganiBattery.a"]
+dependencies = []
+
+[[component]]
+id = "PaganiBt"
+kind = "driver"
+path = "drivers/PaganiBt"
+repository = "https://github.com/IssacL04/UniXNU-Pagani-Drivers.git"
+revision = "c888efd3ce1b817d13f28783a77cf689cb2255c9"
+build_stage = "kernel"
+source_files = ["BtBridge.c", "BtBridge.h", "BtBringup.c", "BtBringup.h", "BtDownload.c", "BtDownload.h", "BtFat.c", "BtFat.h", "BtFirmware.c", "BtFirmware.h", "BtGeni.c", "BtGeni.h", "BtH4.c", "BtH4.h", "BtIbs.c", "BtIbs.h", "BtPmic.c", "BtPmic.h", "BtStandIn.c", "BtStandIn.h", "BtTlv.c", "BtTlv.h", "BtUtil.h", "FatVolume.c", "FatVolume.h", "PaganiBt.cpp", "PaganiBt.h", "PaganiBtBoard.h", "PaganiBtHost.cpp", "PaganiBtHost.h"]
+build = ["build-arm-driver.py", "PaganiBt"]
+outputs = ["build/pagani-bt/libPaganiBt.a"]
+dependencies = []
+
+[[component]]
+id = "PaganiCamera"
+kind = "driver"
+path = "drivers/PaganiCamera"
+repository = "https://github.com/IssacL04/UniXNU-Pagani-Drivers.git"
+revision = "c888efd3ce1b817d13f28783a77cf689cb2255c9"
+build_stage = "kernel"
+source_files = ["CamBringup.c", "CamBringup.h", "CamCci.c", "CamCci.h", "CamPmic.c", "CamPmic.h", "CamUtil.h", "PaganiCamera.cpp", "PaganiCamera.h", "PaganiCameraBoard.h", "PaganiCameraIos.cpp"]
+build = ["build-arm-driver.py", "PaganiCamera"]
+outputs = ["build/pagani-camera/libPaganiCamera.a"]
+dependencies = []
+
+[[component]]
+id = "PaganiDarwinBoot"
+kind = "driver"
+path = "drivers/PaganiDarwinBoot"
+repository = "https://github.com/IssacL04/UniXNU-Pagani-Drivers.git"
+revision = "c888efd3ce1b817d13f28783a77cf689cb2255c9"
+build_stage = "firmware"
+source_files = []
+build = []
+outputs = []
+dependencies = []
+
+[[component]]
+id = "PaganiDiag"
+kind = "driver"
+path = "drivers/PaganiDiag"
+repository = "https://github.com/IssacL04/UniXNU-Pagani-Drivers.git"
+revision = "c888efd3ce1b817d13f28783a77cf689cb2255c9"
+build_stage = "kernel"
+source_files = ["DiagCore.cpp", "DiagCore.h"]
+build = ["build-arm-driver.py", "PaganiDiag"]
+outputs = ["build/pagani-diag/libPaganiDiag.a"]
+dependencies = []
+
+[[component]]
+id = "PaganiHaptics"
+kind = "driver"
+path = "drivers/PaganiHaptics"
+repository = "https://github.com/IssacL04/UniXNU-Pagani-Drivers.git"
+revision = "c888efd3ce1b817d13f28783a77cf689cb2255c9"
+build_stage = "kernel"
+source_files = ["HapticsCore.c", "HapticsCore.h", "HapticsIos.c", "HapticsIos.h", "HapticsRegs.h", "HapticsSpmi.c", "HapticsSpmi.h", "HapticsText.h", "PaganiHaptics.cpp", "PaganiHaptics.h", "PaganiHapticsBoard.h", "PaganiHapticsIos.cpp"]
+build = ["build-arm-driver.py", "PaganiHaptics"]
+outputs = ["build/pagani-haptics/libPaganiHaptics.a"]
+dependencies = []
+
+[[component]]
+id = "PaganiInput"
+kind = "driver"
+path = "drivers/PaganiInput"
+repository = "https://github.com/IssacL04/UniXNU-Pagani-Drivers.git"
+revision = "c888efd3ce1b817d13f28783a77cf689cb2255c9"
+build_stage = "kernel"
+source_files = ["Buttons.h", "Drv2Lock.h", "HidEvents.h", "InputScript.h", "Mapping.h", "PaganiInput.cpp", "Reports.h", "S3910.c", "S3910.h"]
+build = []
+outputs = []
+dependencies = []
+
+[[component]]
+id = "PaganiPanel"
+kind = "driver"
+path = "drivers/PaganiPanel"
+repository = "https://github.com/IssacL04/UniXNU-Pagani-Drivers.git"
+revision = "c888efd3ce1b817d13f28783a77cf689cb2255c9"
+build_stage = "kernel"
+source_files = ["PaganiPanel.cpp", "PanelBrightness.h", "PanelPower.h", "PanelProbe.h"]
+build = []
+outputs = []
+dependencies = []
+
+[[component]]
+id = "PaganiPersistentData"
+kind = "driver"
+path = "drivers/PaganiPersistentData"
+repository = "https://github.com/IssacL04/UniXNU-Pagani-Drivers.git"
+revision = "c888efd3ce1b817d13f28783a77cf689cb2255c9"
+build_stage = "kernel"
+source_files = ["BigVolatile.h", "DataFileBuild.h", "DataFileFormat.h", "DataFileStore.h", "DataFileUfs.h", "DfSha256.h"]
+build = []
+outputs = []
+dependencies = []
+
+[[component]]
+id = "PaganiSensors"
+kind = "driver"
+path = "drivers/PaganiSensors"
+repository = "https://github.com/IssacL04/UniXNU-Pagani-Drivers.git"
+revision = "c888efd3ce1b817d13f28783a77cf689cb2255c9"
+build_stage = "kernel"
+source_files = ["PaganiSensors.cpp", "PaganiSensors.h", "PaganiSensorsHid.cpp", "PaganiSensorsRpc.cpp", "SensorsCore.c", "SensorsCore.h", "SensorsFixed.c", "SensorsFixed.h", "SensorsHid.c", "SensorsHid.h", "SensorsKernel.h", "SensorsOrient.c", "SensorsOrient.h", "SensorsPack.c", "SensorsPack.h", "SensorsPb.c", "SensorsPb.h", "SensorsRpc.c", "SensorsRpc.h", "SensorsSsc.c", "SensorsSsc.h", "SensorsText.h"]
+build = ["build-arm-driver.py", "PaganiSensors"]
+outputs = ["build/pagani-sensors/libPaganiSensors.a"]
+dependencies = []
+
+[[component]]
+id = "PaganiSpeaker"
+kind = "driver"
+path = "drivers/PaganiSpeaker"
+repository = "https://github.com/IssacL04/UniXNU-Pagani-Drivers.git"
+revision = "c888efd3ce1b817d13f28783a77cf689cb2255c9"
+build_stage = "kernel"
+source_files = ["GeniI2c.c", "GeniI2c.h", "PaganiGpr.c", "PaganiGpr.h", "PaganiReach.c", "PaganiReach.h", "PaganiSpeaker.cpp", "SpeakerBackend.c", "SpeakerBackend.h", "SpeakerBoard.h", "SpeakerCore.c", "SpeakerCore.h", "SpeakerHw.c", "SpeakerHw.h", "SpeakerLimit.c", "SpeakerLimit.h", "SpeakerSmmu.h", "SpeakerTone.c", "SpeakerTone.h", "Tfa9873.c", "Tfa9873.h"]
+build = ["build-arm-driver.py", "PaganiSpeaker"]
+outputs = ["build/pagani-speaker/libPaganiSpeaker.a"]
+dependencies = []
+
+[[component]]
+id = "PaganiTorch"
+kind = "driver"
+path = "drivers/PaganiTorch"
+repository = "https://github.com/IssacL04/UniXNU-Pagani-Drivers.git"
+revision = "c888efd3ce1b817d13f28783a77cf689cb2255c9"
+build_stage = "kernel"
+source_files = ["PaganiTorch.cpp", "PaganiTorch.h", "PaganiTorchBoard.h", "PaganiTorchIos.cpp", "PaganiTorchSysctl.c", "TorchCore.c", "TorchCore.h", "TorchIos.c", "TorchIos.h", "TorchRegs.h", "TorchSpmi.c", "TorchSpmi.h", "TorchText.h"]
+build = ["build-arm-driver.py", "PaganiTorch"]
+outputs = ["build/pagani-torch/libPaganiTorch.a"]
+dependencies = []
+
+[[component]]
+id = "PaganiWifi"
+kind = "driver"
+path = "drivers/PaganiWifi"
+repository = "https://github.com/IssacL04/UniXNU-Pagani-Drivers.git"
+revision = "c888efd3ce1b817d13f28783a77cf689cb2255c9"
+build_stage = "kernel"
+source_files = ["FatVolume.c", "FatVolume.h", "MhiBoot.c", "MhiBoot.h", "PaganiWifi.cpp", "PaganiWifi.h", "PaganiWifiNet.cpp", "PaganiWifiTables.h", "WifiApple80211.h", "WifiBringup.cpp", "WifiBringup.h", "WifiDma.c", "WifiDma.h", "WifiFat.c", "WifiFat.h", "WifiFirmware.c", "WifiFirmware.h", "WifiMhiLoad.c", "WifiMhiLoad.h", "WifiPmic.c", "WifiPmic.h", "WifiRddm.c", "WifiRddm.h", "WifiUtil.h"]
+build = ["build-arm-driver.py", "PaganiWifi"]
+outputs = ["build/pagani-wifi/libPaganiWifi.a"]
+dependencies = []
+
+[[component]]
+id = "ShengPlatformPower"
+kind = "driver"
+path = "drivers/ShengPlatformPower"
+repository = "https://github.com/IssacL04/UniXNU-Pagani-Drivers.git"
+revision = "c888efd3ce1b817d13f28783a77cf689cb2255c9"
+build_stage = "kernel"
+source_files = ["ShengPlatformPower.cpp"]
+build = ["build-sheng-platform-power-27.py"]
+outputs = []
+dependencies = []
+
+[[component]]
+id = "Stage7Probe"
+kind = "driver"
+path = "drivers/Stage7Probe"
+repository = "https://github.com/IssacL04/UniXNU-Pagani-Drivers.git"
+revision = "c888efd3ce1b817d13f28783a77cf689cb2255c9"
+build_stage = "kernel"
+source_files = ["Stage7Probe.cpp"]
+build = []
+outputs = []
+dependencies = []
+
+[[component]]
+id = "NativePrelink"
+kind = "kit"
+path = "kits/NativePrelink"
+repository = "https://github.com/IssacL04/UniXNU-Pagani-Drivers.git"
+revision = "c888efd3ce1b817d13f28783a77cf689cb2255c9"
+build_stage = "prelink"
+source_files = []
+build = ["native_prelink.py", "NativePrelink"]
+outputs = []
+dependencies = []
+
+[[component]]
+id = "PaganiVerifiedRoot"
+kind = "kit"
+path = "kits/PaganiVerifiedRoot"
+repository = "https://github.com/IssacL04/UniXNU-Pagani-Drivers.git"
+revision = "c888efd3ce1b817d13f28783a77cf689cb2255c9"
+build_stage = "prelink"
+source_files = []
+build = []
+outputs = []
+dependencies = []
+[[component]]
+id = "Sm8750Platform"
+kind = "kit"
+path = "kits/Sm8750Platform"
+repository = "https://github.com/IssacL04/UniXNU-sm8750-common.git"
+revision = "9a6b057527429159a531f37c3af5b7235806caf1"
+build_stage = "kernel"
+source_files = ["GccUfs.h", "GpuProbe.h", "PeripheralIO.h", "Rpmh.h", "Sm8750Gmu.c", "Sm8750Gmu.h", "Sm8750GmuCommandDb.c", "Sm8750GmuCommandDb.h", "Sm8750GmuSource.h", "Sm8750GpuPower.c", "Sm8750GpuPower.h", "Sm8750GpuSmmu.c", "Sm8750GpuSmmu.h", "Sm8750GpuZap.c", "Sm8750GpuZap.h", "Sm8750SocInfo.c", "Sm8750SocInfo.h", "SmmuTakeover.h"]
+build = []
+outputs = []
+dependencies = []
+
