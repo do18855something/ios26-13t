@@ -1,0 +1,195 @@
+diff --git a/osfmk/arm/pmap/pmap.c b/osfmk/arm/pmap/pmap.c
+index 9760c9c..6cba13d 100644
+--- a/osfmk/arm/pmap/pmap.c
++++ b/osfmk/arm/pmap/pmap.c
+@@ -3601,6 +3601,11 @@ pmap_tt1_deallocate(
+ 
+ 	if (size < PAGE_SIZE) {
+ 		free_tt_count++;
++#if defined(XNU_BOOT_PROGRESS) && XNU_BOOT_PROGRESS
++		if (!pmap_initialized) {
++			kprintf("VM tt page allocation: level=%u\n", level);
++		}
++#endif
+ 		if (free_tt_count > free_tt_max) {
+ 			free_tt_max = free_tt_count;
+ 		}
+@@ -3685,6 +3690,11 @@ pmap_tt_allocate(
+ 			VM_PAGE_WAIT();
+ 		}
+ 
++#if defined(XNU_BOOT_PROGRESS) && XNU_BOOT_PROGRESS
++		if (!pmap_initialized) {
++			kprintf("VM tt page allocated: pa=%llx; allocating PTD\n", (unsigned long long)pa);
++		}
++#endif
+ 		/* Allocate a new Page Table Descriptor for the newly allocated page table. */
+ 		while ((ptdp = ptd_alloc(pmap)) == NULL) {
+ 			if (options & PMAP_OPTIONS_NOWAIT) {
+@@ -3695,6 +3705,11 @@ pmap_tt_allocate(
+ 			VM_PAGE_WAIT();
+ 		}
+ 
++#if defined(XNU_BOOT_PROGRESS) && XNU_BOOT_PROGRESS
++		if (!pmap_initialized) {
++			kprintf("VM tt PTD allocated\n");
++		}
++#endif
+ 		if (level < pt_attr_leaf_level(pmap_get_pt_attr(pmap))) {
+ 			OSAddAtomic64(1, &alloc_ttepages_count);
+ 			OSAddAtomic(1, (pmap == kernel_pmap ? &inuse_kernel_ttepages_count : &inuse_user_ttepages_count));
+@@ -6299,7 +6314,18 @@ pmap_enter_options_internal(
+ 		/* Must unlock to expand the pmap. */
+ 		pmap_unlock(pmap, lock_mode);
+ 
++#if defined(XNU_BOOT_PROGRESS) && XNU_BOOT_PROGRESS
++		if (!pmap_initialized) {
++			kprintf("VM expand: va=%llx pa=%llx\n",
++			    (unsigned long long)v, (unsigned long long)pa);
++		}
++#endif
+ 		kr = pmap_expand(pmap, v, options, pt_attr_leaf_level(pt_attr));
++#if defined(XNU_BOOT_PROGRESS) && XNU_BOOT_PROGRESS
++		if (!pmap_initialized) {
++			kprintf("VM expand returned: kr=%d\n", kr);
++		}
++#endif
+ 
+ 		if (kr != KERN_SUCCESS) {
+ 			return kr;
+diff --git a/osfmk/vm/vm_init.c b/osfmk/vm/vm_init.c
+index 1a332c0..d582f2b 100644
+--- a/osfmk/vm/vm_init.c
++++ b/osfmk/vm/vm_init.c
+@@ -1,3 +1,4 @@
++#include <kern/boot_progress.h>
+ /*
+  * Copyright (c) 2000-2020 Apple Inc. All rights reserved.
+  *
+@@ -93,6 +94,7 @@ TUNABLE(bool, iokit_iomd_setownership_enabled,
+ static inline void
+ vm_mem_bootstrap_log(const char *message)
+ {
++	boot_progress_stage(message);
+ //	kprintf("vm_mem_bootstrap: %s\n", message);
+ 	kernel_debug_string_early(message);
+ }
+diff --git a/osfmk/vm/vm_resident.c b/osfmk/vm/vm_resident.c
+index 8bebebb..3766950 100644
+--- a/osfmk/vm/vm_resident.c
++++ b/osfmk/vm/vm_resident.c
+@@ -1,3 +1,4 @@
++#include <kern/boot_progress.h>
+ /*
+  * Copyright (c) 2000-2020 Apple Inc. All rights reserved.
+  *
+@@ -2246,6 +2247,7 @@ vm_page_bootstrap(
+ 	(void)pmap_free_pages();
+ 
+ 	kernel_startup_initialize_upto(STARTUP_SUB_PMAP_STEAL);
++	boot_progress_stage("VM hash sizing");
+ 
+ 	/*
+ 	 *	Allocate (and initialize) the virtual-to-physical
+@@ -2259,6 +2261,9 @@ vm_page_bootstrap(
+ 
+ 	vm_page_bucket_count      = 1u << fls(pmap_free_pages());
+ 	vm_page_hash_mask         = vm_page_bucket_count - 1;
++#if defined(XNU_BOOT_PROGRESS) && XNU_BOOT_PROGRESS
++		kprintf("VM available pages=%u\n", npages);
++#endif
+ 	vm_page_bucket_lock_count = (vm_page_bucket_count + BUCKETS_PER_LOCK - 1) / BUCKETS_PER_LOCK;
+ 
+ 	/*
+@@ -2310,11 +2315,13 @@ vm_page_bootstrap(
+ #endif /* VM_PAGE_FAKE_BUCKETS */
+ #endif /* VM_PAGE_BUCKETS_CHECK */
+ 
++	boot_progress_stage("vm_page_buckets");
+ 	kernel_debug_string_early("vm_page_buckets");
+ 	vm_page_buckets = (vm_page_bucket_t *)
+ 	    pmap_steal_memory(vm_page_bucket_count *
+ 	    sizeof(vm_page_bucket_t), 0);
+ 
++	boot_progress_stage("vm_page_bucket_locks");
+ 	kernel_debug_string_early("vm_page_bucket_locks");
+ 	vm_page_bucket_locks = (hw_lck_ticket_t *)
+ 	    pmap_steal_memory(vm_page_bucket_lock_count *
+@@ -2334,6 +2341,7 @@ vm_page_bootstrap(
+ 		hw_lck_ticket_init(&vm_page_bucket_locks[i], &vm_page_lck_grp_bucket);
+ 	}
+ 
++	boot_progress_stage("vm_tag_init");
+ 	vm_tag_init();
+ 
+ #if VM_PAGE_BUCKETS_CHECK
+@@ -2348,6 +2356,7 @@ vm_page_bootstrap(
+ 	 *	to get the alignment right.
+ 	 */
+ 
++	boot_progress_stage("pmap_startup");
+ 	kernel_debug_string_early("pmap_startup");
+ 	pmap_startup(&virtual_space_start, &virtual_space_end);
+ 	virtual_space_start = round_page(virtual_space_start);
+@@ -2393,6 +2402,7 @@ vm_page_bootstrap(
+ #endif /* XNU_VM_HAS_DELAYED_PAGES */
+ 	    '\n');
+ 
++	boot_progress_stage("vm_page_bootstrap complete");
+ 	kernel_debug_string_early("vm_page_bootstrap complete");
+ }
+ 
+@@ -2474,6 +2484,10 @@ pmap_steal_memory_internal(
+ 	/*
+ 	 * Allocate and map physical pages to back the new virtual space.
+ 	 */
++#if defined(XNU_BOOT_PROGRESS) && XNU_BOOT_PROGRESS
++	kprintf("VM steal: va=%llx bytes=%llx free=%u\n",
++	    (unsigned long long)addr, (unsigned long long)size, pmap_free_pages());
++#endif
+ 	map_addr = round_page(addr);
+ 	if (os_add_overflow(addr, size, &end)) {
+ 		panic("pmap_steal_memory() overflow, addr: %lx, size: 0x%lx", addr, size);
+@@ -2550,6 +2564,7 @@ pmap_steal_memory_internal(
+ #if KASAN
+ 	kasan_notify_address(round_page(addr), size);
+ #endif
++	boot_progress_stage("VM steal mapped");
+ 	return (void *) addr;
+ }
+ 
+@@ -2644,6 +2659,10 @@ pmap_startup(
+ 		kprintf("Filling vm_pages with pattern: 0x%x\n", fillval);
+ 	}
+ 
++	boot_progress_stage("VM page array allocation");
++#if defined(XNU_BOOT_PROGRESS) && XNU_BOOT_PROGRESS
++	kprintf("VM page array: span=%llx pages=%u\n", (unsigned long long)mem_sz, npages);
++#endif
+ #if XNU_VM_HAS_LINEAR_PAGES_ARRAY
+ 	mem_sz  = ptoa(pmap_free_pages_span());
+ #if HAS_MTE
+@@ -2727,6 +2746,7 @@ pmap_startup(
+ 	}
+ 
+ #endif /* defined(__x86_64__) */
++	boot_progress_stage("page_frame_init");
+ 
+ 
+ 	vm_free_page_lock();
+@@ -2780,6 +2800,7 @@ pmap_startup(
+ 	vm_page_pages = vm_pages_count; /* used to report to user space */
+ 
+ 	if (!vm_himemory_mode) {
++	boot_progress_stage("VM frame release");
+ 		for (uint32_t i = npages; i-- > 0;) {
+ 			/* skip retired pages */
+ 			if (!VMP_ERROR_GET(vm_page_get(i))) {
+@@ -2790,6 +2811,7 @@ pmap_startup(
+ 
+ 	vm_free_page_unlock();
+ 
++	boot_progress_stage("VM frame release done");
+ 	absolutetime_to_nanoseconds(mach_absolute_time(), &now_ns);
+ 	printf("pmap_startup() init/release time: %lld microsec\n",
+ 	    (now_ns - start_ns) / NSEC_PER_USEC);
