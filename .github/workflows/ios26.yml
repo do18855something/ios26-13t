@@ -45,7 +45,9 @@ jobs:
       - name: 取预编译工具链（有就跳过编译 LLVM）
         run: |
           sudo mkdir -p /opt/unixnu-linux
-          if gh release download toolchain --pattern 'toolchain-linux-arm64.tar.gz' --output tc.tar.gz 2>/dev/null; then
+          # 手机打出的工具链在 XNU 宿主工具（genassym/LDFILELIST）环节有缺陷，
+          # 默认改为 runner 上按官方脚本现场编译；想复用旧包时把 USE_PREBUILT 设为 1。
+          if [ "${USE_PREBUILT:-0}" = 1 ] && gh release download toolchain --pattern 'toolchain-linux-arm64.tar.gz' --output tc.tar.gz 2>/dev/null; then
             sudo tar -C /opt -xzf tc.tar.gz
             ls /opt/unixnu-linux | head
             /opt/unixnu-linux/llvm/bin/clang --version | head -1 || {
