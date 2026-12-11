@@ -219,12 +219,19 @@ stage_kernel() {
   say "编 XNU 内核（bootstrap pass + archives + link）"
   rm -f "$WORK/Pagani/.gitmodules"
   mkdir -p "$WORK/Pagani/drivers" "$WORK/Pagani/kits"
+  # 用实体拷贝而不是符号链接：GitHub runner 上 overlay 拷贝/检出差异会让相对链接断掉
   for d in "$WORK/Pagani/modules/Pagani/drivers"/*; do
-    [ -d "$d" ] && ln -sfn "$d" "$WORK/Pagani/drivers/$(basename "$d")"
+    [ -d "$d" ] || continue
+    [ -e "$WORK/Pagani/drivers/$(basename "$d")" ] || cp -a "$d" "$WORK/Pagani/drivers/"
   done
   for d in "$WORK/Pagani/modules/Pagani/kits"/*; do
-    [ -d "$d" ] && ln -sfn "$d" "$WORK/Pagani/kits/$(basename "$d")"
+    [ -d "$d" ] || continue
+    [ -e "$WORK/Pagani/kits/$(basename "$d")" ] || cp -a "$d" "$WORK/Pagani/kits/"
   done
+  echo "设备驱动目录：$(ls "$WORK/Pagani/drivers" 2>/dev/null | wc -l) 个"
+  ls "$WORK/Pagani/drivers" 2>/dev/null | head -5 | sed 's/^/  /'
+  [ -f "$WORK/Pagani/drivers/NativeAES/NativeAES.cpp" ] && echo "  NativeAES 源码就位" \
+    || echo "  ::warning:: NativeAES 源码缺失"
   stage_shims
   stage_ipsw
   cd "$WORK/UniXNU"
