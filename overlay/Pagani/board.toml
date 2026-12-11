@@ -200,6 +200,7 @@ archives = [
   "component:ShengPlatformPower",
   "build-pagani-verified-root-probe.py --component os --include-systemos",
   "component:NativeMobileDisplay",
+  "component:Adreno830",
 ]
 patch_series = [
   "arch:patches/xnu/series",
@@ -214,7 +215,8 @@ patch_series = [
 # BootProgress/PaganiInput/PaganiPanel/Stage7Probe 等 17 时代外设驱动先不选。
 include = ["NativeAES", "NativeUfs", "NativeVirtioBlock", "NativeRamBlock",
            "PaganiArmCpu", "PaganiDarwinBoot", "ShengPlatformPower",
-           "NativePrelink", "PaganiVerifiedRoot", "Sm8750Platform", "NativeMobileDisplay"]
+           "NativePrelink", "PaganiVerifiedRoot", "Sm8750Platform", "NativeMobileDisplay",
+           "Adreno830", "AdrenoMetal", "AdrenoPM4", "AdrenoFirmware", "ArmSmmu4K", "AirNir"]
 
 [os_overrides."ipados-26.5.2-23F84".payload]
 trust_cache_sha256 = [
