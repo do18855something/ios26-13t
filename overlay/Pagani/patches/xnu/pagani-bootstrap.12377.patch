@@ -1,0 +1,115 @@
+diff --git a/bsd/kern/bsd_init.c b/bsd/kern/bsd_init.c
+index 5bc65a1..175a3f2 100644
+--- a/bsd/kern/bsd_init.c
++++ b/bsd/kern/bsd_init.c
+@@ -1265,6 +1265,12 @@ __attribute__((noinline)) void
+ native_owner_root_checkpoint(int apple, int owner, dev_t device)
+ {
+ 	__asm__ volatile("" : : "r"(apple), "r"(owner), "r"(device) : "memory");
++	int report = 0;
++	if (PE_parse_boot_argn("native-root-audit", &report, sizeof(report)) && report) {
++		panic("NATIVE_ROOT binding: apple=%d owner=%d readonly=%d mounted=%x selected=%x",
++		    apple, owner, native_owner_root_readonly, (unsigned)device,
++		    (unsigned)native_owner_root_selected_device);
++	}
+ }
+ #endif
+ 
+diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
+index 6c41667..690c024 100644
+--- a/bsd/kern/kern_exec.c
++++ b/bsd/kern/kern_exec.c
+@@ -8528,6 +8528,14 @@ native_owner_cache_checkpoint(int status, int authorized)
+ 	__asm__ volatile("" : : "r"(status), "r"(authorized) : "memory");
+ }
+ 
++static void
++pagani_boot_progress(const char *what, unsigned long value)
++{
++	char message[96];
++	snprintf(message, sizeof(message), "%s: %lu", what, value);
++	boot_progress_stage(message);
++}
++
+ static int
+ native_owner_cache_prepare(proc_t p, user_addr_t scratch, user_addr_t *envp)
+ {
+@@ -8546,6 +8554,8 @@ native_owner_cache_prepare(proc_t p, user_addr_t scratch, user_addr_t *envp)
+ #if !defined(XNU_OWNER_UNION_SYSTEMOS) || !XNU_OWNER_UNION_SYSTEMOS
+ 	const char *environment = "DYLD_SHARED_CACHE_DIR=/private/preboot/System/Library/Caches/com.apple.dyld";
+ #endif
++	native_owner_cache_stage = -1;
++	boot_progress_stage("SystemOS root device enter");
+ 	vnode_t original_os_root = rootvnode;
+ 	native_owner_cache_original_root = (uintptr_t)original_os_root;
+ 	mount_t root_mount = vnode_mount(original_os_root);
+@@ -8576,12 +8586,16 @@ native_owner_cache_prepare(proc_t p, user_addr_t scratch, user_addr_t *envp)
+ 	request.flags |= MNT_UNION;
+ #endif
+ 	if (device_vnode) vnode_put(device_vnode);
++	pagani_boot_progress("SystemOS root auth enter", (unsigned long)root_device);
+ 	root_authorized = (vfs_flags(root_mount) & MNT_RDONLY) && root_device != NODEV &&
+ 	    native_verified_block_root_authorized(root_device);
++	pagani_boot_progress("SystemOS root auth returned", (unsigned long)root_authorized);
+ 	if (!root_authorized) goto done;
+ 	native_owner_cache_stage = 1;
++	pagani_boot_progress("SystemOS volume query enter", (unsigned long)volume[0]);
+ 	if (!native_verified_block_volume_device(volume, &selected, device_path,
+ 	    sizeof(device_path))) goto done;
++	pagani_boot_progress("SystemOS volume query returned", (unsigned long)selected);
+ 	strlcpy(native_owner_cache_device_path, device_path, sizeof(native_owner_cache_device_path));
+ 	native_owner_cache_selected_device = selected;
+ 	native_owner_cache_stage = 2;
+@@ -8596,7 +8610,9 @@ native_owner_cache_prepare(proc_t p, user_addr_t scratch, user_addr_t *envp)
+ 	    (error = copyout(device_path, spec, strlen(device_path) + 1)) != 0 ||
+ 	    (error = copyout(mount_data, request.data, sizeof(mount_data))) != 0) goto done;
+ 	native_owner_cache_stage = 3;
++	pagani_boot_progress("SystemOS mount syscall enter", (unsigned long)request.flags);
+ 	error = mount(p, &request, &result);
++	pagani_boot_progress("SystemOS mount syscall returned", (unsigned long)error);
+ 	native_owner_cache_mount_status = error;
+ 	if (error) goto done;
+ 	/* phone-checkdirs-kernproc.patch. Before launchd runs (its directory descriptors move these counts). Every APFS root starts at 5:
+@@ -8611,7 +8627,9 @@ native_owner_cache_prepare(proc_t p, user_addr_t scratch, user_addr_t *envp)
+ 		boot_progress_root("SystemOS root refs", roots, 0);
+ 	}
+ 	native_owner_cache_stage = 4;
++	pagani_boot_progress("SystemOS vnode lookup enter", 0);
+ 	error = vnode_lookup(mountpoint, 0, &mounted_root, vfs_context_current());
++	pagani_boot_progress("SystemOS vnode lookup returned", (unsigned long)error);
+ 	if (error) goto done;
+ 	mount_t cache_mount = vnode_mount(mounted_root);
+ 	device_vnode = vfs_devvp(cache_mount);
+@@ -8653,11 +8671,15 @@ done:
+ 	if (mounted_root) vnode_put(mounted_root);
+ 	int root_recheck = root_authorized && native_verified_block_root_authorized(root_device);
+ 	native_owner_cache_root_recheck = root_recheck;
++	pagani_boot_progress("SystemOS root recheck returned", (unsigned long)root_recheck);
+ 	if (!root_recheck) error = EAUTH;
+ #if defined(XNU_OWNER_BOOT_MANIFEST) && XNU_OWNER_BOOT_MANIFEST
+-	if (!error && cache_authorized && root_recheck &&
+-	    !native_owner_publish_boot_manifest(root_device, XNU_OWNER_ROOT_VOLUME_UUID,
+-	        selected, volume)) error = EAUTH;
++	if (!error && cache_authorized && root_recheck) {
++		boot_progress_stage("SystemOS boot manifest enter");
++		if (!native_owner_publish_boot_manifest(root_device, XNU_OWNER_ROOT_VOLUME_UUID,
++		    selected, volume)) error = EAUTH;
++		pagani_boot_progress("SystemOS boot manifest returned", (unsigned long)error);
++	}
+ #endif
+ #if defined(XNU_OWNER_CACHE_STARTUP) && XNU_OWNER_CACHE_STARTUP
+ 	if (!error && cache_authorized && root_recheck) {
+@@ -10289,13 +10311,6 @@ load_init_program(proc_t p)
+ 	int data_error = native_owner_data_prepare(p, (user_addr_t)scratch_addr);
+ 	boot_progress_stage("Data mount returned");
+ 	if (data_error) panic("offline scratch Data mount failed: %d", data_error);
+-#if defined(XNU_BOOT_PROGRESS) && XNU_BOOT_PROGRESS
+-	extern int sheng_boot_watchdog_policy(void *, uint64_t);
+-	boot_progress_stage("temporary watchdog launch policy enter");
+-	int policy_error=sheng_boot_watchdog_policy(p, (uint64_t)scratch_addr);
+-	if (policy_error) panic("sheng watchdog launch policy failed: %d", policy_error);
+-	boot_progress_stage("temporary watchdog launch policy ready");
+-#endif
+ #endif
+ #if CONFIG_MEMORYSTATUS
+ 	(void) memorystatus_init_at_boot_snapshot();
