@@ -6,7 +6,6 @@ zzzz-boot-progress-panic-output.12377.patch
 zzzzzz-vm-bootstrap-progress.12377.patch
 # DROPPED：该改动只在 XNU_EARLY_BOOT_PROGRESS 下生效，子系统已不存在，等价于空补丁
 ticket-lock-diagnostics.patch
-gpu-user-mappings.12377.patch
 phone-wallpaper-collections.patch
 phone-keyboard-layouts.patch
 crash-trace.12377.patch
