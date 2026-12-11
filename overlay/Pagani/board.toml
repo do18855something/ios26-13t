@@ -22,8 +22,6 @@ config_fragments = ["arch:configs/common.config", "soc:configs/sm8750.config", "
 patch_series = ["arch:patches/xnu/series", "soc:patches/xnu/series", "os:patches/xnu/pagani-series", "device:patches/xnu/series"]
 defconfig = "oneplus13t_defconfig"
 archives = [
-  "build-corecrypto-14.py",
-  "build-corecrypto-14.py --namespace",
   "build-libpthread-kernel.py",
   "component:PaganiArmCpu",
   "component:NativeAES",
@@ -188,8 +186,6 @@ roots = [
 
 [os_overrides."ipados-26.5.2-23F84".kernel]
 archives = [
-  "build-corecrypto-14.py",
-  "build-corecrypto-14.py --namespace",
   "build-libpthread-kernel.py",
   "component:PaganiArmCpu",
   "component:NativeAES",
@@ -200,6 +196,7 @@ archives = [
   "component:ShengPlatformPower",
   "build-pagani-verified-root-probe.py --component os --include-systemos",
   "component:NativeMobileDisplay",
+  "component:PaganiArmDTPlatform",
   "component:Adreno830",
 ]
 patch_series = [
@@ -216,7 +213,7 @@ patch_series = [
 include = ["NativeAES", "NativeUfs", "NativeVirtioBlock", "NativeRamBlock",
            "PaganiArmCpu", "PaganiDarwinBoot", "ShengPlatformPower",
            "NativePrelink", "PaganiVerifiedRoot", "Sm8750Platform", "NativeMobileDisplay",
-           "Adreno830", "AdrenoPM4", "AdrenoFirmware", "ArmSmmu4K", "AirNir"]
+           "PaganiArmDTPlatform", "Adreno830", "AdrenoPM4", "AdrenoFirmware", "ArmSmmu4K", "AirNir"]
 
 [os_overrides."ipados-26.5.2-23F84".payload]
 trust_cache_sha256 = [
@@ -278,8 +275,6 @@ patch_series = [
   "device:patches/xnu-12377/series",
 ]
 archives = [
-  "build-corecrypto-14.py",
-  "build-corecrypto-14.py --namespace",
   "build-libpthread-kernel.py",
   "component:PaganiArmCpu",
   "component:NativeUfs",
