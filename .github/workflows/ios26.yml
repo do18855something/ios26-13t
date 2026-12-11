@@ -41,11 +41,18 @@ jobs:
           cp -a overlay/UniXNU/. $WORK/UniXNU/
           echo "WORK=$WORK" >> $GITHUB_ENV
 
+      - name: 缓存工具链（第二次起 kernel-only 只要 20~30 分钟）
+        uses: actions/cache@v4
+        with:
+          path: /opt/unixnu-linux
+          key: toolchain-${{ runner.os }}-${{ hashFiles('termux-build.sh') }}
+
       - name: 工具链
         if: inputs.stage == 'all' || inputs.stage == 'toolchain'
         run: |
           chmod +x termux-build.sh
-          JOBS=$(nproc) WORK=$WORK ./termux-build.sh toolchain
+          sudo mkdir -p /opt/unixnu-linux
+          JOBS=$(nproc) WORK=$WORK sudo -E ./termux-build.sh toolchain
 
       - name: 内核
         if: inputs.stage == 'all' || inputs.stage == 'kernel'
