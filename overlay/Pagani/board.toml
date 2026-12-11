@@ -197,6 +197,7 @@ archives = [
   "build-pagani-verified-root-probe.py --component os --include-systemos",
   "component:NativeMobileDisplay",
   "component:PaganiArmDTPlatform",
+  "component:BootProgress",
   "component:Adreno830",
 ]
 patch_series = [
@@ -213,7 +214,7 @@ patch_series = [
 include = ["NativeAES", "NativeUfs", "NativeVirtioBlock", "NativeRamBlock",
            "PaganiArmCpu", "PaganiDarwinBoot", "ShengPlatformPower",
            "NativePrelink", "PaganiVerifiedRoot", "Sm8750Platform", "NativeMobileDisplay",
-           "PaganiArmDTPlatform", "Adreno830", "AdrenoPM4", "AdrenoFirmware", "ArmSmmu4K", "AirNir"]
+           "BootProgress", "PaganiArmDTPlatform", "Adreno830", "AdrenoPM4", "AdrenoFirmware", "ArmSmmu4K", "AirNir"]
 
 [os_overrides."ipados-26.5.2-23F84".payload]
 trust_cache_sha256 = [
