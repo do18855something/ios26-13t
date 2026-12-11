@@ -39,6 +39,7 @@ jobs:
           # overlay：board.toml（含 26 覆盖）、26 补丁序列、12377 版 SoC 补丁、框架缺的构建脚本
           cp -a overlay/Pagani/. $WORK/Pagani/
           cp -a overlay/UniXNU/. $WORK/UniXNU/
+          rm -f $WORK/Pagani/.gitmodules   # 模块已随 overlay 就位，留着会触发 git submodule 克隆而失败
           echo "WORK=$WORK" >> $GITHUB_ENV
 
       - name: 取预编译工具链（有就跳过编译 LLVM）
