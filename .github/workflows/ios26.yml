@@ -106,6 +106,10 @@ jobs:
             -o -name 'payload.json' 2>/dev/null | while read -r f; do
               cp -v "$f" out/ 2>/dev/null || true
             done
+          mkdir -p out/logs
+          find $WORK/UniXNU/out -path '*/logs/*.log' -size -20M 2>/dev/null | while read -r f; do
+            cp -v "$f" out/logs/ 2>/dev/null || true
+          done
           ls -l out || true
 
       - uses: actions/upload-artifact@v4
