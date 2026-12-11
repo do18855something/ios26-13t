@@ -69,6 +69,14 @@ stage_sources() {
   rm -f "$WORK/Pagani/.gitmodules"
   # 设备仓库的 drivers/、kits/ 默认是空的（内容在 modules/Pagani 里），
   # 不铺开的话 unixnu tree 找不到组件源码，会报 "Build inputs missing"
+  # 驱动源码用 overlay 里钉版（c888efd）的 tarball，避免上游 main 与目录钉版不一致
+  local HERE_TGZ=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+  if [ -f "$HERE_TGZ/overlay/pagani-drivers-c888efd.tar.gz" ]; then
+    rm -rf "$WORK/Pagani/modules/Pagani"
+    mkdir -p "$WORK/Pagani/modules"
+    tar -C "$WORK/Pagani/modules" -xzf "$HERE_TGZ/overlay/pagani-drivers-c888efd.tar.gz"
+    echo "驱动源码：overlay tarball（c888efd）"
+  fi
   mkdir -p "$WORK/Pagani/drivers" "$WORK/Pagani/kits"
   for d in "$WORK/Pagani/modules/Pagani/drivers"/*; do
     [ -d "$d" ] && ln -sfn "$d" "$WORK/Pagani/drivers/$(basename "$d")"
