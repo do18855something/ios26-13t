@@ -116,6 +116,9 @@ PY
 # ---------------------------------------------------------------- 工具链
 stage_toolchain() {
   say "构建交叉工具链（LLVM + cctools + mig + iig + lzfse）"
+  export TMPDIR=${TMPDIR_OVERRIDE:-$WORK/tmp}
+  mkdir -p "$TMPDIR"
+  echo "TMPDIR=$TMPDIR"; df -h "$TMPDIR" / | sed 's/^/  /' 
   local SEED=$WORK/seeds; mkdir -p "$SEED"
   # LLVM 用 gitcode 镜像按提交浅取（github 常被断流）
   if [ ! -d "$SEED/llvm-project/.git" ]; then
