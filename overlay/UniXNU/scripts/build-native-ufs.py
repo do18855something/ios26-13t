@@ -28,7 +28,9 @@ def main():
     # Read-only but for the diagnostic log: NATIVE_UFS_LOG_WRITES=1 lets the log window of the unixnu partition (sheng-log=1) open and
     # its WRITE(10) and SYNCHRONIZE CACHE(10) pass; every other write command, and the Data store's window, stay refused.
     command += ['-DNATIVE_UFS_SM8750=1', '-DUFS_ROOT_PARTITION=\"unixnu\"', '-DNATIVE_UFS_READ_ONLY=1', '-DNATIVE_UFS_LOG_WRITES=1',
-                '-Wno-unused-function']
+                '-Wno-unused-function',
+                # iOS 26：GccUfs.h 会 include <Sm8750Platform/GccUfs.h>，把组件目录加进搜索路径
+                '-I', str(root / 'drivers'), '-I', str(root / 'drivers/Sm8750Platform')]
     if args.root_windows:
         command += ['-I', str(root / 'build/storage-abi/include'),
                     '-I', str(root / 'kits/PaganiVerifiedRoot/include'), '-I', str(root / 'kits'),
