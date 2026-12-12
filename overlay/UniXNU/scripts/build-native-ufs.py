@@ -29,8 +29,8 @@ def main():
     # its WRITE(10) and SYNCHRONIZE CACHE(10) pass; every other write command, and the Data store's window, stay refused.
     command += ['-DNATIVE_UFS_SM8750=1', '-DUFS_ROOT_PARTITION=\"unixnu\"', '-DNATIVE_UFS_READ_ONLY=1', '-DNATIVE_UFS_LOG_WRITES=1',
                 '-Wno-unused-function',
-                # iOS 26：GccUfs.h 会 include <Sm8750Platform/GccUfs.h>，把组件目录加进搜索路径
-                '-I', str(root / 'drivers'), '-I', str(root / 'drivers/Sm8750Platform')]
+                # iOS 26：GccUfs.h 会 include <Sm8750Platform/GccUfs.h>，头文件在 kits/Sm8750Platform 下
+                '-I', str(root / 'kits'), '-I', str(root / 'drivers')]
     if args.root_windows:
         command += ['-I', str(root / 'build/storage-abi/include'),
                     '-I', str(root / 'kits/PaganiVerifiedRoot/include'), '-I', str(root / 'kits'),
