@@ -1,0 +1,60 @@
+name: AEA probe (Linux)
+
+# 在 Linux runner 上验证：IPSW 里的 SystemOS dmg.aea 能不能解出来（不依赖 Mac）
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 依赖
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq unzip curl python3-pip build-essential clang zlib1g-dev libssl-dev pkg-config
+          python3 -m pip install --quiet requests pyhpke || true
+
+      - name: 下载 IPSW（5 GB）
+        run: |
+          mkdir -p ipsw && cd ipsw
+          URL="https://updates.cdn-apple.com/2026SpringFCS/fullrestores/140-25976/000BB0A6-045B-47FF-AE4E-D8BF722E24FD/iPad17,1,iPad17,2,iPad17,3,iPad17,4_26.5.2_23F84_Restore.ipsw"
+          curl -L --retry 3 -o restore.ipsw "$URL"
+          ls -lh restore.ipsw
+          unzip -l restore.ipsw | grep -E "\.dmg\.aea" | head -10
+
+      - name: 解出 dmg.aea
+        run: |
+          cd ipsw
+          unzip -o -q restore.ipsw '*.dmg.aea' || unzip -o restore.ipsw '*.dmg.aea'
+          ls -lh *.dmg.aea | head -10
+
+      - name: 取 aeota 的 get_key.py
+        run: |
+          git clone --depth 1 https://github.com/dhinakg/aeota.git aeota || {
+            curl -sL -o aeota.zip https://codeload.github.com/dhinakg/aeota/zip/refs/heads/master && unzip -q aeota.zip && mv aeota-master aeota; }
+          ls aeota | head
+
+      - name: 尝试取密钥
+        run: |
+          cd ipsw
+          for f in *.dmg.aea; do
+            echo "== $f"
+            python3 ../aeota/get_key.py "$f" 2>&1 | tail -5
+          done
+
+      - name: 编译 aea1（Linux 可用的 AEA 解密）
+        run: |
+          git clone --depth 1 https://github.com/Siguza/aea1.git || {
+            curl -sL -o aea1.zip https://codeload.github.com/Siguza/aea1/zip/refs/heads/master && unzip -q aea1.zip && mv aea1-master aea1; }
+          cd aea1 && ls && (make 2>&1 | tail -10 || true)
+
+      - name: 汇总
+        if: always()
+        run: |
+          echo "== IPSW 成员 =="; ls -lh ipsw/*.dmg.aea 2>/dev/null | head
+          echo "== aea1 产物 =="; find aea1 -maxdepth 2 -type f -perm -u+x 2>/dev/null | head
+          echo "== 结论 =="
+          echo "如果 get_key.py 打印了 base64 密钥，说明可解；否则是个性化加密，需要真机/票"
