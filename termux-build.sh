@@ -414,20 +414,19 @@ stage_kernel() {
   # 内核二进制要经过 prelink（合并原 kernelcache 的 kext）才是 payload 需要的 kernel.macho
   # 用 python 改：显式列出所有可能的副本（含软链接解析），不依赖 sed 空格细节
   python3 - "$WORK" "$T" <<'PYFIX'
-import pathlib, os, sys
+import pathlib, os, sys, glob
 pat = "if (magic, cpu, subtype) != (0xfeedfacf, 0x100000c, 0):"
 rep = "if (magic, cpu) != (0xfeedfacf, 0x100000c) or subtype not in (0, 2, 0x80000002):"
 work, tree = sys.argv[1], sys.argv[2]
-cands = []
-for pat_ in (
+cands = [
     f"{work}/Pagani/kits/NativePrelink/native_prelink.py",
     f"{work}/Pagani/modules/Pagani/kits/NativePrelink/native_prelink.py",
     f"{tree}/kits/NativePrelink/native_prelink.py",
-    f"{work}/UniXNU/out/feeds/*/kits/NativePrelink/native_prelink.py",
-):
-    cands += [p for p in pathlib.Path('/').glob(pat_.lstrip('/'))]
+]
+cands += glob.glob(f"{work}/UniXNU/out/feeds/*/kits/NativePrelink/native_prelink.py")
+cands += glob.glob(f"{work}/*/kits/NativePrelink/native_prelink.py")
 seen, n = set(), 0
-for c in list(cands) + list(pathlib.Path(work).rglob('native_prelink.py')):
+for c in cands + [str(x) for x in pathlib.Path(work).rglob('native_prelink.py')]:
     try:
         real = pathlib.Path(os.path.realpath(c))
         if real in seen or not real.is_file(): continue
