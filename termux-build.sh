@@ -305,6 +305,16 @@ stage_kernel() {
     ( cd "$T" && python3 scripts/linux/prepare-xnu.py libs ) || say "prepare-xnu libs 失败（继续，让内层脚本再试）"
   fi
   local attempt
+  # 树组装后再兜一次：tree/kits/NativePrelink 可能是链接也可能来自 feeds
+  ./unixnu tree --os "$OS_PROFILE" >/dev/null 2>&1 || true
+  local NPT
+  for NPT in "$T/kits/NativePrelink/native_prelink.py" \
+             "$WORK/UniXNU/out/feeds/UniXNU-Pagani-Drivers-"*/kits/NativePrelink/native_prelink.py; do
+    [ -f "$NPT" ] || continue
+    sed -i 's/if (magic, cpu, subtype) != (0xfeedfacf, 0x100000c, 0):/if (magic, cpu) != (0xfeedfacf, 0x100000c) or subtype not in (0, 2, 0x80000002):/' "$NPT"
+    echo "native_prelink 兜底修补：$NPT"
+  done
+
   : > "$WORK/kernel-driver.log"
   for attempt in 1 2 3; do
     say "内核构建 第 $attempt 次"
