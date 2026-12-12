@@ -9,7 +9,7 @@ on:
 
 jobs:
   seed:
-    runs-on: macos-15
+    runs-on: macos-14
     timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
@@ -51,7 +51,8 @@ jobs:
           cd work/ipsw
           URL="https://updates.cdn-apple.com/2026SpringFCS/fullrestores/140-25976/000BB0A6-045B-47FF-AE4E-D8BF722E24FD/iPad17,1,iPad17,2,iPad17,3,iPad17,4_26.5.2_23F84_Restore.ipsw"
           echo "下载 $URL"
-          curl -L --retry 3 -o restore.ipsw "$URL" 2>&1 | tail -3
+          curl -L --retry 3 --progress-bar -o restore.ipsw "$URL"
+          ls -lh restore.ipsw
           ls -lh restore.ipsw
           unzip -l restore.ipsw | grep -E "\.dmg" | head -10
 
