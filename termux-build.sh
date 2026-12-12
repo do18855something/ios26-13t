@@ -368,7 +368,11 @@ stage_kernel() {
     # 被 SIGSTOP 停住的子进程可能是上次异常留下的
     for p in $(ps -eo pid,stat | awk '$2 ~ /^[tT]/ {print $1}'); do kill -CONT "$p" 2>/dev/null; done
   done
-  if [ ! -f "$T/kernel/kernel.macho" ] && [ ! -f "$WORK/UniXNU/out/$DEVICE/$OS_PROFILE/$DEVICE/kernel/kernel.macho" ]; then
+  # 内核阶段实际产物是 mach.development.<board>（package 阶段才变成 kernel.macho）
+  local MACH
+  MACH=$(find "$T/build/xnu/ios-obj" -name 'mach.*.bcm2837' -o -name 'mach.development.bcm2837' 2>/dev/null | head -1)
+  if [ -z "$MACH" ] && [ ! -f "$T/kernel/kernel.macho" ] \
+     && [ ! -f "$WORK/UniXNU/out/$DEVICE/$OS_PROFILE/$DEVICE/kernel/kernel.macho" ]; then
     {
       echo "=== 运行摘要 $(date -u +%FT%TZ) ==="
       echo "--- 前 20 条 error ---"
@@ -399,7 +403,7 @@ stage_kernel() {
     tail -20 "$T/../logs/kernel-bootstrap.log" 2>/dev/null | sed 's/^/  /'
     die "内核未产出（见上面日志尾部）"
   fi
-  say "内核已产出：$T/kernel/kernel.macho"
+  say "内核已产出：${MACH:-$T/kernel/kernel.macho}"
 }
 
 stage_package() {
