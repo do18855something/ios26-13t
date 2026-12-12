@@ -479,10 +479,18 @@ stage_package() {
     ./unixnu build firmware --uefi "$WORK/uefi" 2>&1 | tail -6 || say "firmware 构建失败（见上）"
   fi
 
+  echo "== device tree"
+  local DTB="$WORK/Pagani/dts/oneplus13t.dtb"
+  if [ ! -f "$DTB" ] && [ -f "$WORK/Pagani/dts/oneplus13t.dts" ]; then
+    dtc -I dts -O dtb -o "$DTB" "$WORK/Pagani/dts/oneplus13t.dts" 2>&1 | tail -3 \
+      || say "dtc 失败（apt install device-tree-compiler）"
+  fi
+  [ -f "$DTB" ] && echo "dtb: $DTB ($(stat -c %s "$DTB") 字节)"
+
   echo "== bootimg"
   local UEFI_ARG=""
   [ -d "$WORK/uefi" ] && UEFI_ARG="--uefi $WORK/uefi"
-  ./unixnu bootimg --os "$OS_PROFILE" $UEFI_ARG 2>&1 | tail -5 || true
+  ./unixnu bootimg --os "$OS_PROFILE" $UEFI_ARG ${DTB:+--dtb "$DTB"} 2>&1 | tail -6 || true
 
   if [ ! -f "$T/kernel/kernel.macho" ]; then
     die "没有 kernel.macho，payload/boot.img 无法生成（看上面 prelink 输出）"
