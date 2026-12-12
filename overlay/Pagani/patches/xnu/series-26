@@ -27,3 +27,4 @@ phone-compressor-thrashing.12377.patch
 phone-vm-page-limits.12377.patch
 pagani-bootstrap.12377.patch
 zzzzzzzz-boot-progress-decls.patch
+zzzzzzzzz-link-stubs.patch
