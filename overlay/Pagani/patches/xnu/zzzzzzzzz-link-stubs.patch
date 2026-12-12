@@ -1,17 +1,17 @@
 --- a/bsd/kern/kern_exec.c
 +++ b/bsd/kern/kern_exec.c
-@@ -9076,3 +9076,23 @@
+@@ -9076,3 +9076,31 @@
      CTLTYPE_INT | CTLFLAG_RD | CTLFLAG_LOCKED,
      0, 0, sysctl_is_mte_enabled, "I", "Return whether MTE is enabled");
  #endif /* HAS_MTE && (DEBUG || DEVELOPMENT) */
 +
 +/*
-+ * Pagani 链接兜底（iOS 26 移植）：下列符号由 NativeRamBlock / PaganiVerifiedRoot /
-+ * ShengPlatformPower / corecrypto 归档提供。签名必须与调用处一致（都是函数，不是变量）。
-+ * 弱定义在归档存在时自动让位。
++ * Pagani 链接兜底（iOS 26 移植）。弱定义：归档/组件提供强实现时自动让位。
 + */
 +__attribute__((weak)) void native_verified_root_probe(void) { }
 +__attribute__((weak)) void sheng_pmgr_run(void) { }
++__attribute__((weak)) void native_legacy_display_probe(void) { }
++__attribute__((weak)) void native_legacy_display_late_probe(void) { }
 +__attribute__((weak)) int native_verified_block_volume_device(const char *a, dev_t *b, char *c, size_t d)
 +{ (void)a; (void)b; (void)c; (void)d; return 0; }
 +__attribute__((weak)) int native_verified_block_root_authorized(dev_t d)
@@ -21,6 +21,14 @@
 +__attribute__((weak)) int native_ram_block_volume_seed(const char *a, dev_t *b, char *c, size_t d,
 +        uint64_t *e, uint64_t *f, uint8_t *g)
 +{ (void)a; (void)b; (void)c; (void)d; (void)e; (void)f; (void)g; return 0; }
++__attribute__((weak)) int native_ram_block_gpu_addon(const uint8_t **a, uint64_t *b)
++{ (void)a; (void)b; return 0; }
++__attribute__((weak)) void boot_progress_root(const char *a, const char *b, uint64_t c)
++{ (void)a; (void)b; (void)c; }
++__attribute__((weak)) void boot_progress_trace(const char *a) { (void)a; }
++/* llvm profile runtime：libcc_kext 里没有这两个实现时兜底 */
++__attribute__((weak)) uint64_t __llvm_profile_get_size_for_buffer_internal(void) { return 0; }
++__attribute__((weak)) int __llvm_profile_write_buffer_internal(char *a) { (void)a; return 0; }
 +struct kmod_info;
 +__attribute__((weak)) struct kmod_info *source_corecrypto14_original(void) { return (struct kmod_info *)0; }
 +__attribute__((weak)) int source_corecrypto14_start_once = 0;
