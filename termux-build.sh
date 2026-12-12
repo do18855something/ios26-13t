@@ -308,7 +308,7 @@ stage_kernel() {
         OBJROOT="$T/build/availability" SYMROOT="$T/build/availability" \
         DSTROOT="$T/.cache/fakeroot" CMAKE="$(command -v cmake)" NINJA="$(command -v ninja)" ) || true
   fi
-  if [ ! -f "$T/.cache/fakeroot/usr/local/lib/kernel/libcc_kext.a" ]; then
+  if [ -d "$T" ] && [ ! -f "$T/.cache/fakeroot/usr/local/lib/kernel/libcc_kext.a" ]; then
     say "准备 libcc_kext.a（prepare-xnu.py libs）"
     ( cd "$T" && python3 scripts/linux/prepare-xnu.py libs ) || say "prepare-xnu libs 失败（继续，让内层脚本再试）"
   fi
@@ -406,6 +406,11 @@ stage_kernel() {
   say "内核已产出：${MACH:-$T/kernel/kernel.macho}"
 
   # 内核二进制要经过 prelink（合并原 kernelcache 的 kext）才是 payload 需要的 kernel.macho
+  for NP2 in "$WORK/Pagani/kits/NativePrelink/native_prelink.py" "$T/kits/NativePrelink/native_prelink.py"; do
+    [ -f "$NP2" ] || continue
+    sed -i 's/if (magic, cpu, subtype) != (0xfeedfacf, 0x100000c, 0):/if (magic, cpu) != (0xfeedfacf, 0x100000c) or subtype not in (0, 2, 0x80000002):/' "$NP2"
+  done
+
   if [ ! -f "$T/kernel/kernel.macho" ]; then
     say "prelink → kernel.macho"
     ./unixnu build prelink --os "$OS_PROFILE" 2>&1 | tail -8 || say "prelink 失败（见上）"
@@ -433,6 +438,10 @@ stage_package() {
   local UEFI_ARG=""
   [ -d "$WORK/uefi" ] && UEFI_ARG="--uefi $WORK/uefi"
   ./unixnu bootimg --os "$OS_PROFILE" $UEFI_ARG 2>&1 | tail -5 || true
+
+  if [ ! -f "$T/kernel/kernel.macho" ]; then
+    die "没有 kernel.macho，payload/boot.img 无法生成（看上面 prelink 输出）"
+  fi
 
   say "产物清单"
   find "$T" -maxdepth 3 \( -name 'kernel.macho' -o -name '*.img' -o -name 'payload.json' \
