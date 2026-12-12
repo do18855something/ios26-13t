@@ -404,6 +404,17 @@ stage_kernel() {
     die "内核未产出（见上面日志尾部）"
   fi
   say "内核已产出：${MACH:-$T/kernel/kernel.macho}"
+
+  # 内核二进制要经过 prelink（合并原 kernelcache 的 kext）才是 payload 需要的 kernel.macho
+  if [ ! -f "$T/kernel/kernel.macho" ]; then
+    say "prelink → kernel.macho"
+    ./unixnu build prelink --os "$OS_PROFILE" 2>&1 | tail -8 || say "prelink 失败（见上）"
+  fi
+  if [ -f "$T/kernel/kernel.macho" ]; then
+    say "kernel.macho 就绪：$(ls -lh "$T/kernel/kernel.macho" | awk '{print $5}')"
+  else
+    say "kernel.macho 仍未生成，payload 会失败"
+  fi
 }
 
 stage_package() {
