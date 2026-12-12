@@ -29,7 +29,6 @@ archives = [
   "component:NativeVirtioBlock",
   "component:NativeRamBlock",
   "component:ShengPlatformPower",
-  "build-pagani-verified-root-probe.py --component os --include-systemos",
   "component:NativeMobileDisplay"
 ]
 
@@ -192,7 +191,6 @@ archives = [
   "component:NativeVirtioBlock",
   "component:NativeRamBlock",
   "component:ShengPlatformPower",
-  "build-pagani-verified-root-probe.py --component os --include-systemos",
   "component:NativeMobileDisplay",
   "component:PaganiArmDTPlatform",
   "component:BootProgress",
