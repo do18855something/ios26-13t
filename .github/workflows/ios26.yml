@@ -122,6 +122,15 @@ jobs:
         run: |
           JOBS=$(nproc) WORK=$WORK ./termux-build.sh package
 
+      - name: 上传错误摘要（小文件，方便快速取回）
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: errors
+          path: ${{ env.WORK }}/errors.txt
+          if-no-files-found: ignore
+
       - name: 收集产物
         if: always()
         run: |
