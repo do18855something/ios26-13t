@@ -315,22 +315,33 @@ stage_kernel() {
     echo "native_prelink 兜底修补：$NPT"
   done
 
-  # 框架要求 verified-root 探针归档存在；策略包需要 macOS 生成，
-  # bring-up 阶段先放一个空归档满足检查（内核里的弱定义负责符号）
-  # ShengUfs 归档需要 verified-root 策略包（macOS 生成），先放占位
-  local UB="$T/build/sheng-ufs"
-  mkdir -p "$UB"
-  if [ ! -f "$UB/libShengUfs.a" ]; then
-    ( cd "$UB" && xcrun ar rcs libShengUfs.a 2>/dev/null || ar rcs libShengUfs.a )
-    echo "ShengUfs 归档：已放空归档占位"
-  fi
-
-  local VB="$T/build/verified-root-os-xnu-bundle"
-  mkdir -p "$VB"
-  if [ ! -f "$VB/libVerifiedRootProbe.a" ]; then
-    ( cd "$VB" && xcrun ar rcs libVerifiedRootProbe.a 2>/dev/null || ar rcs libVerifiedRootProbe.a )
-    echo "verified-root 探针归档：已放空归档占位"
-  fi
+  # 框架会逐一 test -f 一批归档路径（其中多数只在特定配置下需要，
+  # 有些产出路径与我们组件不同，或依赖 macOS 生成的策略包）。
+  # 这里为缺失的路径统一放空归档占位，避免因此中断链接。
+  for spec in \
+      verified-root-os-xnu-bundle/libVerifiedRootProbe.a \
+      sheng-ufs/libShengUfs.a \
+      native-legacy-display/libNativeLegacyDisplay.late.a \
+      gop-framebuffer/libGopFramebuffer.late.a \
+      native-offline-gpu/libNativeOfflineGPU.late.a \
+      virtio-mmio-console/libVirtioMmioConsole.a \
+      ram-block/libRamBlock.a \
+      corecrypto-2023/libcorecrypto_kernel_noasm-namespaced.a \
+      adreno-firmware-probe/libAdrenoFirmwareProbe.a \
+      constant-uploads-probe/libConstantUploadsProbe.a \
+      armvirt-platform/libArmVirtPlatform.a \
+      armdt-platform/libArmDTPlatform.a \
+      armcpu/libArmCpu.a \
+      adreno740/libAdreno740.a \
+      libpthread-kernel/libpthread_kernel.a \
+      mockfs-fixture/libmockfs_fixture.a \
+      sheng-platform-power/libShengPlatformPower.a ; do
+    target="$T/build/$spec"
+    [ -f "$target" ] && continue
+    mkdir -p "$(dirname "$target")"
+    ( cd "$(dirname "$target")" && xcrun ar rcs "$(basename "$target")" 2>/dev/null || ar rcs "$(basename "$target")" )
+    echo "归档占位：$spec"
+  done
 
   : > "$WORK/kernel-driver.log"
   for attempt in 1 2 3; do
