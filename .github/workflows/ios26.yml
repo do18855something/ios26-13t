@@ -72,6 +72,8 @@ jobs:
         with:
           path: /opt/unixnu-linux
           key: toolchain-v3-${{ runner.os }}-fixed
+          restore-keys: |
+            toolchain-v3-${{ runner.os }}-
 
       - name: 释放磁盘（runner 只有 ~14 GB，编 LLVM 需要 20 GB）
         run: |
@@ -95,6 +97,14 @@ jobs:
         run: |
           sudo chown -R "$(id -u):$(id -g)" "$WORK" /opt/unixnu-linux
           echo "属主已改回 $(id -un)"
+
+      - name: 提交工具链缓存（失败也保存，避免每次都重编 LLVM）
+        if: always()
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: /opt/unixnu-linux
+          key: toolchain-v3-${{ runner.os }}-fixed
 
       - name: IPSW 成员（kernelcache 等）
         if: inputs.stage == 'all' || inputs.stage == 'kernel'
