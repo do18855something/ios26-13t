@@ -22,7 +22,6 @@ config_fragments = ["arch:configs/common.config", "soc:configs/sm8750.config", "
 patch_series = ["arch:patches/xnu/series", "soc:patches/xnu/series", "os:patches/xnu/pagani-series", "device:patches/xnu/series"]
 defconfig = "oneplus13t_defconfig"
 archives = [
-  "build-libpthread-kernel.py",
   "component:PaganiArmCpu",
   "component:NativeAES",
   "component:NativeUfs",
@@ -186,7 +185,6 @@ roots = [
 
 [os_overrides."ipados-26.5.2-23F84".kernel]
 archives = [
-  "build-libpthread-kernel.py",
   "component:PaganiArmCpu",
   "component:NativeAES",
   "component:NativeUfs",
@@ -276,7 +274,6 @@ patch_series = [
   "device:patches/xnu-12377/series",
 ]
 archives = [
-  "build-libpthread-kernel.py",
   "component:PaganiArmCpu",
   "component:NativeUfs",
   "build-ufs-storage-bindings.py --kernelcache ../../../../ipsw/24A446/kernelcache.decompressed",
