@@ -1,0 +1,18 @@
+diff --git a/osfmk/kern/early_boot_progress.h b/osfmk/kern/early_boot_progress.h
+--- /dev/null
++++ b/osfmk/kern/early_boot_progress.h
+@@ -0,0 +1,14 @@
++#pragma once
++/* iOS 26 兼容层：26 的 XNU 已删除 early_boot_progress 子系统，
++ * BootProgress 组件仍 include 这个头，这里提供最小声明集。 */
++#include <stdint.h>
++#include <pexpert/pexpert.h>
++
++void early_boot_progress_vectors_done(void);
++void early_boot_progress_init(boot_args *args);
++int  early_boot_progress_map(uint64_t *l1, uintptr_t free_page, uintptr_t end);
++void early_boot_progress_mmu_on(void);
++void early_boot_progress_arm_init(void);
++void early_boot_progress_suspend(void);
++void early_boot_progress_vm_ready(void);
++void early_boot_progress_fatal(boot_args *args, uint64_t esr, uint64_t elr, uint64_t far, uint64_t spsr, uint64_t stage);
