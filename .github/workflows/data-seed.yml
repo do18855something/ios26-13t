@@ -1,0 +1,93 @@
+name: Data Seed (macOS runner)
+
+# 在 GitHub 的 macOS runner 上生成 iOS 26 的 Data 种子（不需要自己买 Mac）。
+# 手动触发：Actions → Data Seed (macOS runner) → Run workflow
+
+on:
+  workflow_dispatch:
+    inputs:
+      os_profile:
+        description: 'OS profile'
+        default: 'ipados-26.5.2-23F84'
+        required: true
+      keep_ipsw:
+        description: '把 IPSW 也当产物上传（很大，一般 false）'
+        default: 'false'
+        required: false
+
+jobs:
+  seed:
+    runs-on: macos-15
+    timeout-minutes: 180
+    steps:
+      - name: 检出本仓库（带 overlay）
+        uses: actions/checkout@v4
+
+      - name: 环境自检（macOS 工具）
+        run: |
+          sw_vers
+          echo "--- 关键工具 ---"
+          for t in hdiutil diskutil aea python3 git sudo; do
+            printf '%-10s %s\n' "$t" "$(command -v $t || echo 缺失)"
+          done
+
+      - name: 拉取框架与设备仓库
+        run: |
+          mkdir -p work
+          git clone --depth 1 https://github.com/UniXNU/UniXNU.git work/UniXNU
+          git clone --depth 1 https://github.com/IssacL04/UniXNU-Pagani_SM8750.git work/Pagani
+          git clone --depth 1 https://github.com/IssacL04/UniXNU-Pagani-Drivers.git work/drivers || true
+          mkdir -p work/Pagani/modules
+          [ -d work/drivers/.git ] && cp -a work/drivers work/Pagani/modules/Pagani || true
+          cp -a overlay/Pagani/. work/Pagani/ 2>/dev/null || true
+          cp -a overlay/UniXNU/. work/UniXNU/ 2>/dev/null || true
+          rm -f work/Pagani/.gitmodules
+
+      - name: 取 IPSW 成员（kernelcache / SystemOS）
+        run: |
+          cd work/UniXNU
+          ./unixnu ipsw fetch --os "${{ inputs.os_profile }}" 2>&1 | tail -30 || true
+          echo "--- out/ipsw ---"
+          find out/ipsw -maxdepth 2 -type f -printf '%s\t%p\n' 2>/dev/null | sort -n | tail -20 \
+            || find out/ipsw -maxdepth 2 -type f -exec ls -l {} \; | tail -20
+
+      - name: 解密 SystemOS（aea → dmg）
+        run: |
+          cd work/UniXNU
+          set +e
+          for f in out/ipsw/*/*.dmg.aea; do
+            [ -f "$f" ] || continue
+            out="${f%.aea}"
+            echo "== aea 解密 $f -> $out"
+            aea decrypt -i "$f" -o "$out" 2>&1 | tail -5
+          done
+          ls -lh out/ipsw/*/ | tail -20
+
+      - name: 生成 Data 种子
+        run: |
+          cd work/Pagani
+          TREE=$(ls -d ../UniXNU/out/*/*/*/tree 2>/dev/null | head -1)
+          OUT=$(dirname "$TREE")
+          SRC=$(ls ../UniXNU/out/ipsw/*/*.dmg 2>/dev/null | head -1)
+          SYSO=$(ls ../UniXNU/out/ipsw/*/*SystemOS*.dmg 2>/dev/null | head -1)
+          [ -n "$SYSO" ] || SYSO=$(ls ../UniXNU/out/ipsw/*/*.dmg 2>/dev/null | tail -1)
+          echo "TREE=$TREE"; echo "OUT=$OUT"; echo "SRC=$SRC"; echo "SYSO=$SYSO"
+          ls -l "$TREE" >/dev/null 2>&1 || { echo "::warning::tree 不存在，先跑一次 kernel 步骤"; exit 0; }
+          sudo python3 scripts/prepare-ram-data.py \
+            --tree "$TREE" --source "$SRC" --systemos "$SYSO" \
+            --output "$OUT/payload" --config "$OUT/.config" 2>&1 | tail -40 || true
+          echo "--- 产物 ---"
+          ls -lh "$OUT/payload" 2>/dev/null | head -20
+
+      - name: 上传产物（Data.img / seed.json / 日志）
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: data-seed
+          path: |
+            work/UniXNU/out/**/payload/Data.img
+            work/UniXNU/out/**/payload/seed.json
+            work/UniXNU/out/**/logs/*.log
+            work/UniXNU/out/ipsw/**/*.dmg
+          if-no-files-found: warn
+          compression-level: 0
