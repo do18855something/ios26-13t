@@ -309,7 +309,12 @@ stage_kernel() {
   done
   if [ ! -f "$T/kernel/kernel.macho" ] && [ ! -f "$WORK/UniXNU/out/$DEVICE/$OS_PROFILE/$DEVICE/kernel/kernel.macho" ]; then
     echo "  首个错误行："
-    grep -m5 "error:" "$T/../logs/kernel-bootstrap.log" 2>/dev/null | cut -c1-160 | sed 's/^/    /'
+    grep -m5 "error:" "$T/../logs/kernel-bootstrap.log" 2>/dev/null | sed 's/^/    /'
+    echo "  出错位置上下文："
+    for ln in $(grep -oE "[a-z_/]+\.c:[0-9]+:[0-9]+: error" "$T/../logs/kernel-bootstrap.log" 2>/dev/null | head -3 | cut -d: -f2); do
+      f=$(grep -oE "[a-z_/]+\.c:$ln:" "$T/../logs/kernel-bootstrap.log" | head -1 | cut -d: -f1)
+      [ -n "$f" ] && { echo "    --- $(basename $f):$ln ---"; sed -n "$((ln>6?ln-6:1)),$((ln+4))p" "$T/.cache/xnu-work/$f" 2>/dev/null | sed 's/^/      /'; }
+    done
     tail -20 "$T/../logs/kernel-bootstrap.log" 2>/dev/null | sed 's/^/  /'
     die "内核未产出（见上面日志尾部）"
   fi
