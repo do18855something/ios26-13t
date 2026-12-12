@@ -276,6 +276,8 @@ stage_kernel() {
   stage_ipsw
   cd "$WORK/UniXNU"
   ./unixnu defconfig oneplus13t_defconfig -D ../Pagani --os "$OS_PROFILE" || die "defconfig 失败"
+  # 源码版 libpthread 在 26 上要求内核符号表完全匹配，bring-up 阶段改用预链接实现
+  sed -i 's/^CONFIG_XNU_SOURCE_PTHREAD=y/# CONFIG_XNU_SOURCE_PTHREAD is not set/' out/$DEVICE/$OS_PROFILE/$DEVICE/.config 2>/dev/null || true
 
   local T=$WORK/UniXNU/out/$DEVICE/$OS_PROFILE/$DEVICE/tree
   # bootstrap 链接要用 .cache/fakeroot 里的 availability.pl 和 libcc_kext.a；
@@ -291,6 +293,7 @@ stage_kernel() {
     ( cd "$T" && python3 scripts/linux/prepare-xnu.py libs ) || say "prepare-xnu libs 失败（继续，让内层脚本再试）"
   fi
   local attempt
+  : > "$WORK/kernel-driver.log"
   for attempt in 1 2 3; do
     say "内核构建 第 $attempt 次"
     JOBS=$JOBS \
@@ -311,11 +314,12 @@ stage_kernel() {
     {
       echo "=== 运行摘要 $(date -u +%FT%TZ) ==="
       echo "--- 前 20 条 error ---"
-      grep -m20 "error:" "$T/../logs/kernel-bootstrap.log" 2>/dev/null
+      for lf in "$T/../logs"/*.log; do [ -f "$lf" ] && echo "## $(basename $lf)" && grep -m10 "error:\|Error \|failed" "$lf" 2>/dev/null; done
       echo "--- 未定义符号 ---"
-      grep -oE '"_?[a-zA-Z_][a-zA-Z0-9_]+", referenced from' "$T/../logs/kernel-bootstrap.log" 2>/dev/null | sort -u
+      grep -ohE '"_?[a-zA-Z_][a-zA-Z0-9_]+", referenced from' "$T/../logs"/*.log 2>/dev/null | sort -u
       echo "--- 日志尾部 ---"
-      tail -60 "$T/../logs/kernel-bootstrap.log" 2>/dev/null
+      tail -40 "$WORK/kernel-driver.log" 2>/dev/null
+      tail -30 "$T/../logs/kernel-bootstrap.log" 2>/dev/null
     } > "$WORK/errors.txt" 2>/dev/null
     echo "  首个错误行："
     grep -m5 "error:" "$T/../logs/kernel-bootstrap.log" 2>/dev/null | sed 's/^/    /'
