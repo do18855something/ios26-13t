@@ -184,6 +184,8 @@ roots = [
 
 [os_overrides."ipados-26.5.2-23F84".kernel]
 archives = [
+  "build-corecrypto-14.py",
+  "build-corecrypto-14.py --namespace",
   "component:PaganiArmCpu",
   "component:NativeAES",
   "component:NativeUfs",
