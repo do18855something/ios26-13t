@@ -43,10 +43,17 @@ jobs:
           cp -a overlay/UniXNU/. work/UniXNU/ 2>/dev/null || true
           rm -f work/Pagani/.gitmodules
 
+      - name: 配置设备并组装树（Data 种子需要 tree 与 .config）
+        run: |
+          cd work/UniXNU
+          ./unixnu defconfig oneplus13t_defconfig -D ../Pagani --os "${{ inputs.os_profile }}" 2>&1 | tail -10 || true
+          ./unixnu tree --os "${{ inputs.os_profile }}" 2>&1 | tail -10 || true
+          find out -maxdepth 4 -name tree -type d | head -3
+
       - name: 取 IPSW 成员（kernelcache / SystemOS）
         run: |
           cd work/UniXNU
-          ./unixnu ipsw fetch --os "${{ inputs.os_profile }}" 2>&1 | tail -30 || true
+          ./unixnu ipsw fetch --os "${{ inputs.os_profile }}" -D ../Pagani 2>&1 | tail -40 || true
           echo "--- out/ipsw ---"
           find out/ipsw -maxdepth 2 -type f -printf '%s\t%p\n' 2>/dev/null | sort -n | tail -20 \
             || find out/ipsw -maxdepth 2 -type f -exec ls -l {} \; | tail -20
