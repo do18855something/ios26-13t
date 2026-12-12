@@ -1,0 +1,23 @@
+--- a/osfmk/kern/boot_progress.h
++++ b/osfmk/kern/boot_progress.h
+@@ -16,6 +16,10 @@
+ void boot_progress_critical_exit(int, char *, unsigned long);
+ void boot_progress_process_stage(int, const char *, const char *);
+ void boot_progress_exit(int, const char *, int, unsigned, uint64_t);
++void boot_progress_root(const char *stage, const char *detail, uint64_t value);
++void boot_progress_trace(const char *stage, const char *detail, uint64_t value);
++void boot_progress_crash(const char *stage, const char *detail, uint64_t value);
++void boot_progress_crash_signal(int sig, const char *detail, uint64_t value);
+ #else
+ #define boot_progress_init() ((void)0)
+ #define boot_progress_start() ((void)0)
+@@ -30,5 +34,9 @@
+ #define boot_progress_critical_exit(...) ((void)0)
+ #define boot_progress_process_stage(...) ((void)0)
+ #define boot_progress_exit(...) ((void)0)
++#define boot_progress_root(...) ((void)0)
++#define boot_progress_trace(...) ((void)0)
++#define boot_progress_crash(...) ((void)0)
++#define boot_progress_crash_signal(...) ((void)0)
+ #endif
+ #endif
