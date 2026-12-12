@@ -480,12 +480,13 @@ stage_package() {
   fi
 
   echo "== device tree"
-  local DTB="$WORK/Pagani/dts/oneplus13t.dtb"
-  if [ ! -f "$DTB" ] && [ -f "$WORK/Pagani/dts/oneplus13t.dts" ]; then
-    dtc -I dts -O dtb -o "$DTB" "$WORK/Pagani/dts/oneplus13t.dts" 2>&1 | tail -3 \
-      || say "dtc 失败（apt install device-tree-compiler）"
-  fi
-  [ -f "$DTB" ] && echo "dtb: $DTB ($(stat -c %s "$DTB") 字节)"
+  # payload 阶段已用 dtc（带 -i 包含路径）生成 hardware.dtb，直接用它
+  local DTB=""
+  for cand in "$T/device-tree/hardware.dtb" "$T"/device-tree/*.dtb; do
+    [ -f "$cand" ] && { DTB=$cand; break; }
+  done
+  if [ -z "$DTB" ] && [ -f "$WORK/Pagani/dts/oneplus13t.dtb" ]; then DTB="$WORK/Pagani/dts/oneplus13t.dtb"; fi
+  if [ -n "$DTB" ]; then echo "dtb: $DTB ($(stat -c %s "$DTB") 字节)"; else say "没找到 dtb，bootimg 会失败"; fi
 
   echo "== bootimg"
   local UEFI_ARG=""
