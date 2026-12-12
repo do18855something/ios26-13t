@@ -288,8 +288,13 @@ stage_kernel() {
   stage_ipsw
   cd "$WORK/UniXNU"
   ./unixnu defconfig oneplus13t_defconfig -D ../Pagani --os "$OS_PROFILE" || die "defconfig 失败"
-  # 源码版 libpthread 在 26 上要求内核符号表完全匹配，bring-up 阶段改用预链接实现
-  sed -i 's/^CONFIG_XNU_SOURCE_PTHREAD=y/# CONFIG_XNU_SOURCE_PTHREAD is not set/' out/$DEVICE/$OS_PROFILE/$DEVICE/.config 2>/dev/null || true
+  # bring-up 阶段关掉依赖 macOS 策略包/自建归档的开关，避免走到“归档校验”那一步
+  local CFG="out/$DEVICE/$OS_PROFILE/$DEVICE/.config"
+  for opt in XNU_SOURCE_PTHREAD XNU_NATIVE_LEGACY_DISPLAY XNU_NATIVE_OFFLINE_GPU \
+             XNU_VERIFIED_ROOT_PROBE XNU_OWNER_ROOT_AUDIT XNU_OWNER_ROOT_TRUST; do
+    sed -i "s/^CONFIG_${opt}=y/# CONFIG_${opt} is not set/" "$CFG" 2>/dev/null || true
+  done
+  grep -E "^CONFIG_XNU_(SOURCE_PTHREAD|NATIVE_LEGACY_DISPLAY|VERIFIED_ROOT_PROBE)" "$CFG" 2>/dev/null | sed 's/^/  /' || true
 
   local T=$WORK/UniXNU/out/$DEVICE/$OS_PROFILE/$DEVICE/tree
   # bootstrap 链接要用 .cache/fakeroot 里的 availability.pl 和 libcc_kext.a；
