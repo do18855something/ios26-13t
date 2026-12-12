@@ -291,7 +291,8 @@ stage_kernel() {
   # bring-up 阶段关掉依赖 macOS 策略包/自建归档的开关，避免走到“归档校验”那一步
   local CFG="out/$DEVICE/$OS_PROFILE/$DEVICE/.config"
   for opt in XNU_SOURCE_PTHREAD XNU_NATIVE_LEGACY_DISPLAY XNU_NATIVE_OFFLINE_GPU \
-             XNU_VERIFIED_ROOT_PROBE XNU_OWNER_ROOT_AUDIT XNU_OWNER_ROOT_TRUST; do
+             XNU_VERIFIED_ROOT_PROBE XNU_OWNER_ROOT_AUDIT XNU_OWNER_ROOT_TRUST \
+             XNU_OWNER_CACHE_MOUNT XNU_OWNER_CACHE_STARTUP; do
     sed -i "s/^CONFIG_${opt}=y/# CONFIG_${opt} is not set/" "$CFG" 2>/dev/null || true
   done
   grep -E "^CONFIG_XNU_(SOURCE_PTHREAD|NATIVE_LEGACY_DISPLAY|VERIFIED_ROOT_PROBE)" "$CFG" 2>/dev/null | sed 's/^/  /' || true
