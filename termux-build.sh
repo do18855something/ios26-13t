@@ -180,6 +180,14 @@ ensure_drivers() {
   for d in "$WORK/Pagani/modules/Pagani/kits"/*; do
     [ -d "$d" ] && cp -a "$d" "$WORK/Pagani/kits/"
   done
+  # native_prelink.py 只接受 subtype==0 的 arm64，我们编的是 arm64e(subtype=2)，
+  # 解析器本身只读 load command，放宽 subtype 判断即可
+  local NP="$WORK/Pagani/modules/Pagani/kits/NativePrelink/native_prelink.py"
+  if [ -f "$NP" ]; then
+    sed -i 's/if (magic, cpu, subtype) != (0xfeedfacf, 0x100000c, 0):/if (magic, cpu) != (0xfeedfacf, 0x100000c) or subtype not in (0, 2, 0x80000002):/' "$NP"
+    grep -q "subtype not in (0, 2" "$NP" && echo "native_prelink: 已放宽 arm64e"
+  fi
+
   # Sm8750Platform 等 kit 由框架从自己的仓库拉取并链接到 tree/kits；这里只做存在性提示
   [ -d "$WORK/Pagani/kits" ] || mkdir -p "$WORK/Pagani/kits"
   echo "设备驱动目录：$(ls "$WORK/Pagani/drivers" 2>/dev/null | wc -l) 个, kits：$(ls "$WORK/Pagani/kits" 2>/dev/null | wc -l) 个"
