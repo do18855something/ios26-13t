@@ -308,7 +308,9 @@ stage_kernel() {
     for p in $(ps -eo pid,stat | awk '$2 ~ /^[tT]/ {print $1}'); do kill -CONT "$p" 2>/dev/null; done
   done
   if [ ! -f "$T/kernel/kernel.macho" ] && [ ! -f "$WORK/UniXNU/out/$DEVICE/$OS_PROFILE/$DEVICE/kernel/kernel.macho" ]; then
-    tail -30 "$T/../logs/kernel-bootstrap.log" 2>/dev/null | sed 's/^/  /'
+    echo "  首个错误行："
+    grep -m5 "error:" "$T/../logs/kernel-bootstrap.log" 2>/dev/null | cut -c1-160 | sed 's/^/    /'
+    tail -20 "$T/../logs/kernel-bootstrap.log" 2>/dev/null | sed 's/^/  /'
     die "内核未产出（见上面日志尾部）"
   fi
   say "内核已产出：$T/kernel/kernel.macho"
