@@ -316,7 +316,16 @@ stage_kernel() {
     {
       echo "=== 运行摘要 $(date -u +%FT%TZ) ==="
       echo "--- 前 20 条 error ---"
-      for lf in "$T/../logs"/*.log; do [ -f "$lf" ] && echo "## $(basename $lf)" && grep -m10 "error:\|Error \|failed" "$lf" 2>/dev/null; done
+      for lf in "$T/../logs"/*.log; do
+        [ -f "$lf" ] || continue
+        echo "## $(basename $lf)"
+        grep -m10 -E "error:|Error [0-9]|failed|Traceback|SystemExit|usage:" "$lf" 2>/dev/null
+      done
+      newest=$(ls -t "$T/../logs"/*.log 2>/dev/null | head -1)
+      if [ -n "$newest" ]; then
+        echo "## 最新日志尾部：$(basename "$newest")"
+        tail -50 "$newest" 2>/dev/null
+      fi
       echo "--- 未定义符号 ---"
       grep -ohE '"_?[a-zA-Z_][a-zA-Z0-9_]+", referenced from' "$T/../logs"/*.log 2>/dev/null | sort -u
       echo "--- 日志尾部 ---"
