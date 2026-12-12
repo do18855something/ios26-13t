@@ -91,6 +91,11 @@ jobs:
             JOBS=$(nproc) WORK=$WORK sudo -E ./termux-build.sh toolchain
           fi
 
+      - name: 修正文件属主（工具链用 sudo 跑过，产物属主是 root）
+        run: |
+          sudo chown -R "$(id -u):$(id -g)" "$WORK" /opt/unixnu-linux
+          echo "属主已改回 $(id -un)"
+
       - name: IPSW 成员（kernelcache 等）
         if: inputs.stage == 'all' || inputs.stage == 'kernel'
         run: |
