@@ -1,15 +1,14 @@
 --- a/osfmk/kern/boot_progress.h
 +++ b/osfmk/kern/boot_progress.h
-@@ -2,6 +2,12 @@
+@@ -2,6 +2,11 @@
  #ifndef XNU_BOOT_PROGRESS_H
  #define XNU_BOOT_PROGRESS_H
  #include <stdint.h>
-+/* 26 组件（BootProgress/RamoopsLog）调用的入口，17 时代头文件里没有。
-+ * 放在 #if 外面：无论 XNU_BOOT_PROGRESS 开关如何，都只有声明，不会和宏冲突。 */
++/* 26 组件（BootProgress/RamoopsLog）对外入口，17 时代头文件里没有。
++ * 签名必须和实现一致：trace 只收一行文本，trace_values 才是三参数。 */
 +void boot_progress_root(const char *stage, const char *detail, uint64_t value);
-+void boot_progress_trace(const char *stage, const char *detail, uint64_t value);
-+void boot_progress_crash(const char *stage, const char *detail, uint64_t value);
-+void boot_progress_crash_signal(int sig, const char *detail, uint64_t value);
++void boot_progress_trace(const char *text);
++void boot_progress_trace_values(const char *label, uint64_t a, uint64_t b);
  #if defined(XNU_BOOT_PROGRESS) && XNU_BOOT_PROGRESS
  void boot_progress_init(void);
  void boot_progress_start(void);
