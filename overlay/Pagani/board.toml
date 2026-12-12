@@ -196,6 +196,9 @@ archives = [
   "component:NativeMobileDisplay",
   "component:PaganiArmDTPlatform",
   "component:BootProgress",
+  "component:Sm8550Platform",
+  "component:Adreno740",
+  "component:AdrenoMetal",
   "component:Adreno830",
 ]
 patch_series = [
@@ -212,7 +215,8 @@ patch_series = [
 include = ["NativeAES", "NativeUfs", "NativeVirtioBlock", "NativeRamBlock",
            "PaganiArmCpu", "PaganiDarwinBoot", "ShengPlatformPower",
            "NativePrelink", "PaganiVerifiedRoot", "Sm8750Platform", "NativeMobileDisplay",
-           "BootProgress", "PaganiArmDTPlatform", "Adreno830", "AdrenoPM4", "AdrenoFirmware", "ArmSmmu4K", "AirNir"]
+           "BootProgress", "PaganiArmDTPlatform", "Adreno830", "AdrenoPM4", "AdrenoFirmware", "ArmSmmu4K", "AirNir",
+           "Adreno740", "AdrenoMetal", "Sm8550Platform"]
 
 [os_overrides."ipados-26.5.2-23F84".payload]
 trust_cache_sha256 = [
