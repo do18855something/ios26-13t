@@ -468,6 +468,8 @@ stage_package() {
 
   mark "payload 开始"
   echo "== payload"
+  # 每台设备的 unique_chip_id 是私有值（我们拿不到），bring-up 用占位值
+  export UNIXNU_UNIQUE_CHIP_ID="${UNIXNU_UNIQUE_CHIP_ID:-0000000000000001}"
   ./unixnu build payload --os "$OS_PROFILE" \
     --trust-cache "out/ipsw/23F84/094-56106-108.dmg.aea.trustcache" 2>&1 | tail -5 || true
 
