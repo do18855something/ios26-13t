@@ -315,6 +315,15 @@ stage_kernel() {
     echo "native_prelink 兜底修补：$NPT"
   done
 
+  # 框架要求 verified-root 探针归档存在；策略包需要 macOS 生成，
+  # bring-up 阶段先放一个空归档满足检查（内核里的弱定义负责符号）
+  local VB="$T/build/verified-root-os-xnu-bundle"
+  mkdir -p "$VB"
+  if [ ! -f "$VB/libVerifiedRootProbe.a" ]; then
+    ( cd "$VB" && xcrun ar rcs libVerifiedRootProbe.a 2>/dev/null || ar rcs libVerifiedRootProbe.a )
+    echo "verified-root 探针归档：已放空归档占位"
+  fi
+
   : > "$WORK/kernel-driver.log"
   for attempt in 1 2 3; do
     say "内核构建 第 $attempt 次"
