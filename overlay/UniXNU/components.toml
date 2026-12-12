@@ -653,7 +653,7 @@ repository = "https://github.com/IssacL04/UniXNU-Pagani-Drivers.git"
 revision = "c888efd3ce1b817d13f28783a77cf689cb2255c9"
 build_stage = "kernel"
 source_files = ["GccUfs.h", "LogInterface.h", "LogWindow.h", "LunDiscovery.h", "NativeUfs.cpp", "NativeUfsLog.h", "NativeUfsPart.h", "PartitionTable.h", "RootCommands.h", "RootDiagnostics.h", "RootLayout.h", "RootPublication.h", "RootQueue.h", "RootTransportLayout.h", "RootWindowRead.h", "SmmuTakeover.h", "TransferPoll.h"]
-build = ["build-native-ufs.py", "NativeUfs"]
+build = ["build-native-ufs.py", "--component", "NativeUfs"]
 outputs = []
 dependencies = []
 
@@ -881,7 +881,7 @@ repository = "https://github.com/IssacL04/UniXNU-Pagani-Drivers.git"
 revision = "c888efd3ce1b817d13f28783a77cf689cb2255c9"
 build_stage = "kernel"
 source_files = ["ShengPlatformPower.cpp"]
-build = ["build-sheng-platform-power-27.py"]
+build = ["build-sheng-platform-power-27.py", "--kernelcache", "../../../../ipsw/23F84/kernelcache.decompressed"]
 outputs = []
 dependencies = []
 
