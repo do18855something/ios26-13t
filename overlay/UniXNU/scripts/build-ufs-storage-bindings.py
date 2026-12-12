@@ -184,7 +184,14 @@ def locate_kext(data, image):
 
 def bind_from_kext(data, image, methods, kext_addr):
     at = np.backed_offset(image['segments'], kext_addr, 32, len(data))
-    kext = np.macho(data, at)
+    # 内嵌 kext 同样是 arm64e，np.macho 只认 subtype=0：抹平头再解析
+    try:
+        kext = np.macho(data, at)
+    except ValueError:
+        _b = bytearray(data)
+        struct.pack_into('<I', _b, at + 8, 0)
+        kext = np.macho(bytes(_b), at)
+        log('内嵌 kext 是 arm64e，已按 arm64 头解析')
     const = next((s for s in kext['segments'] if s['name'] == '__DATA_CONST'), None)
     text = next((s for s in kext['segments'] if s['name'] == '__TEXT_EXEC'), None)
     if not const or not text:
