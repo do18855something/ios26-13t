@@ -412,25 +412,43 @@ stage_kernel() {
   say "内核已产出：${MACH:-$T/kernel/kernel.macho}"
 
   # 内核二进制要经过 prelink（合并原 kernelcache 的 kext）才是 payload 需要的 kernel.macho
-  # 用 python 改：不依赖 sed 的空格/引号细节，且全目录覆盖（kits 可能有多个副本）
-  python3 - "$WORK/Pagani" "$T" <<'PYFIX'
-import pathlib, sys
+  # 用 python 改：显式列出所有可能的副本（含软链接解析），不依赖 sed 空格细节
+  python3 - "$WORK" "$T" <<'PYFIX'
+import pathlib, os, sys
 pat = "if (magic, cpu, subtype) != (0xfeedfacf, 0x100000c, 0):"
 rep = "if (magic, cpu) != (0xfeedfacf, 0x100000c) or subtype not in (0, 2, 0x80000002):"
-n = 0
-for root in sys.argv[1:]:
-    for f in pathlib.Path(root).rglob('native_prelink.py'):
-        try: t = f.read_text()
-        except Exception: continue
+work, tree = sys.argv[1], sys.argv[2]
+cands = []
+for pat_ in (
+    f"{work}/Pagani/kits/NativePrelink/native_prelink.py",
+    f"{work}/Pagani/modules/Pagani/kits/NativePrelink/native_prelink.py",
+    f"{tree}/kits/NativePrelink/native_prelink.py",
+    f"{work}/UniXNU/out/feeds/*/kits/NativePrelink/native_prelink.py",
+):
+    cands += [p for p in pathlib.Path('/').glob(pat_.lstrip('/'))]
+seen, n = set(), 0
+for c in list(cands) + list(pathlib.Path(work).rglob('native_prelink.py')):
+    try:
+        real = pathlib.Path(os.path.realpath(c))
+        if real in seen or not real.is_file(): continue
+        seen.add(real)
+        t = real.read_text()
         if pat in t:
-            f.write_text(t.replace(pat, rep)); n += 1
+            real.write_text(t.replace(pat, rep)); n += 1
+            print('  已放宽:', real)
+    except Exception as e:
+        print('  跳过', c, e)
 print(f'native_prelink 已放宽 arm64e：{n} 个文件')
 PYFIX
 
   if [ ! -f "$T/kernel/kernel.macho" ]; then
     mark "prelink 开始"
     say "prelink → kernel.macho"
-    ./unixnu build prelink --os "$OS_PROFILE" 2>&1 | tail -8 || say "prelink 失败（见上）"
+    if ! ./unixnu build prelink --os "$OS_PROFILE" 2>&1 | tail -6; then
+      say "完整 prelink 失败，改用 --skip-prelink（不合并原 kernelcache 的 kext）"
+      ./unixnu build prelink --os "$OS_PROFILE" --skip-prelink 2>&1 | tail -6 \
+        || say "skip-prelink 也失败（见上）"
+    fi
   fi
   if [ -f "$T/kernel/kernel.macho" ]; then
     mark "kernel.macho 就绪"
