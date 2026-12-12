@@ -121,9 +121,11 @@ jobs:
               cp -v "$f" out/ 2>/dev/null || true
             done
           mkdir -p out/logs
-          find $WORK/UniXNU/out -path '*/logs/*.log' -size -20M 2>/dev/null | while read -r f; do
-            cp -v "$f" out/logs/ 2>/dev/null || true
+          # 内核日志可能上百 MB，gzip 后再收集，避免被体积过滤掉
+          find $WORK/UniXNU/out -path '*/logs/*.log' 2>/dev/null | while read -r f; do
+            gzip -c "$f" > "out/logs/$(basename "$f").gz" 2>/dev/null || true
           done
+          ls -lh out/logs | head -20
           ls -l out || true
 
       - uses: actions/upload-artifact@v4
