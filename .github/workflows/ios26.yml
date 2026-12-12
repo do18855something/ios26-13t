@@ -71,7 +71,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: /opt/unixnu-linux
-          key: toolchain-${{ runner.os }}-${{ hashFiles('termux-build.sh') }}
+          key: toolchain-v2-${{ runner.os }}-${{ hashFiles('overlay/UniXNU/scripts/**', 'termux-build.sh') }}
 
       - name: 释放磁盘（runner 只有 ~14 GB，编 LLVM 需要 20 GB）
         run: |
