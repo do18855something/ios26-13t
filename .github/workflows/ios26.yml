@@ -122,6 +122,15 @@ jobs:
         run: |
           JOBS=$(nproc) WORK=$WORK ./termux-build.sh package
 
+      - name: 上传阶段状态（小文件，APK 用它显示进度）
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage
+          path: ${{ env.WORK }}/stage.txt
+          if-no-files-found: ignore
+
       - name: 上传错误摘要（小文件，方便快速取回）
         if: always()
         continue-on-error: true
