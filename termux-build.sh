@@ -308,6 +308,15 @@ stage_kernel() {
     for p in $(ps -eo pid,stat | awk '$2 ~ /^[tT]/ {print $1}'); do kill -CONT "$p" 2>/dev/null; done
   done
   if [ ! -f "$T/kernel/kernel.macho" ] && [ ! -f "$WORK/UniXNU/out/$DEVICE/$OS_PROFILE/$DEVICE/kernel/kernel.macho" ]; then
+    {
+      echo "=== 运行摘要 $(date -u +%FT%TZ) ==="
+      echo "--- 前 20 条 error ---"
+      grep -m20 "error:" "$T/../logs/kernel-bootstrap.log" 2>/dev/null
+      echo "--- 未定义符号 ---"
+      grep -oE '"_?[a-zA-Z_][a-zA-Z0-9_]+", referenced from' "$T/../logs/kernel-bootstrap.log" 2>/dev/null | sort -u
+      echo "--- 日志尾部 ---"
+      tail -60 "$T/../logs/kernel-bootstrap.log" 2>/dev/null
+    } > "$WORK/errors.txt" 2>/dev/null
     echo "  首个错误行："
     grep -m5 "error:" "$T/../logs/kernel-bootstrap.log" 2>/dev/null | sed 's/^/    /'
     echo "  出错位置上下文："
