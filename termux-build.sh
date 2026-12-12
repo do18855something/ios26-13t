@@ -474,6 +474,11 @@ stage_package() {
     --trust-cache "out/ipsw/23F84/094-56106-108.dmg.aea.trustcache" 2>&1 | tail -5 || true
 
   mark "bootimg 开始"
+  echo "== firmware（UEFI 固件卷）"
+  if [ -d "$WORK/uefi" ] && [ ! -f "$WORK/uefi/Build/paganiPkg/DEBUG_CLANGPDB/FV/SILICIUM_UEFI.fd" ]; then
+    ./unixnu build firmware --uefi "$WORK/uefi" 2>&1 | tail -6 || say "firmware 构建失败（见上）"
+  fi
+
   echo "== bootimg"
   local UEFI_ARG=""
   [ -d "$WORK/uefi" ] && UEFI_ARG="--uefi $WORK/uefi"
