@@ -180,7 +180,9 @@ ensure_drivers() {
   for d in "$WORK/Pagani/modules/Pagani/kits"/*; do
     [ -d "$d" ] && cp -a "$d" "$WORK/Pagani/kits/"
   done
-  echo "设备驱动目录：$(ls "$WORK/Pagani/drivers" | wc -l) 个"
+  # Sm8750Platform 等 kit 由框架从自己的仓库拉取并链接到 tree/kits；这里只做存在性提示
+  [ -d "$WORK/Pagani/kits" ] || mkdir -p "$WORK/Pagani/kits"
+  echo "设备驱动目录：$(ls "$WORK/Pagani/drivers" 2>/dev/null | wc -l) 个, kits：$(ls "$WORK/Pagani/kits" 2>/dev/null | wc -l) 个"
   [ -f "$WORK/Pagani/drivers/NativeAES/NativeAES.cpp" ] && echo "NativeAES 源码就位" \
     || echo "::warning:: NativeAES 源码仍缺失"
 }
