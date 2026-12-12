@@ -13,7 +13,6 @@ phone-staged-apps-migration.patch
 pagani-audio-addon-mount.patch
 zzwc-native-adreno-sandbox-grant-all.patch
 phone-diag-sysctl.patch
-phone-gpu-client-memlimits.12377.patch
 phone-checkdirs-kernproc.12377.patch
 phone-app-exec-count.patch
 phone-shutdown-progress.patch
