@@ -28,6 +28,11 @@ DEVICE=oneplus13t
 JOBS=${JOBS:-$(nproc)}
 mkdir -p "$WORK"
 
+mark() {  # mark <阶段名>
+  mkdir -p "$WORK"
+  printf '%s %s\n' "$(date -u +%H:%M:%S)" "$1" >> "$WORK/stage.txt"
+}
+
 say() { printf '\n\033[1;34m== %s\033[0m\n' "$*"; }
 die() { printf '\n\033[1;31m!! %s\033[0m\n' "$*" >&2; exit 1; }
 clone_repo() {  # clone_repo <dir> <url> [branch]
@@ -403,19 +408,32 @@ stage_kernel() {
     tail -20 "$T/../logs/kernel-bootstrap.log" 2>/dev/null | sed 's/^/  /'
     die "内核未产出（见上面日志尾部）"
   fi
+  mark "内核编译完成"
   say "内核已产出：${MACH:-$T/kernel/kernel.macho}"
 
   # 内核二进制要经过 prelink（合并原 kernelcache 的 kext）才是 payload 需要的 kernel.macho
-  for NP2 in "$WORK/Pagani/kits/NativePrelink/native_prelink.py" "$T/kits/NativePrelink/native_prelink.py"; do
-    [ -f "$NP2" ] || continue
-    sed -i 's/if (magic, cpu, subtype) != (0xfeedfacf, 0x100000c, 0):/if (magic, cpu) != (0xfeedfacf, 0x100000c) or subtype not in (0, 2, 0x80000002):/' "$NP2"
-  done
+  # 用 python 改：不依赖 sed 的空格/引号细节，且全目录覆盖（kits 可能有多个副本）
+  python3 - "$WORK/Pagani" "$T" <<'PYFIX'
+import pathlib, sys
+pat = "if (magic, cpu, subtype) != (0xfeedfacf, 0x100000c, 0):"
+rep = "if (magic, cpu) != (0xfeedfacf, 0x100000c) or subtype not in (0, 2, 0x80000002):"
+n = 0
+for root in sys.argv[1:]:
+    for f in pathlib.Path(root).rglob('native_prelink.py'):
+        try: t = f.read_text()
+        except Exception: continue
+        if pat in t:
+            f.write_text(t.replace(pat, rep)); n += 1
+print(f'native_prelink 已放宽 arm64e：{n} 个文件')
+PYFIX
 
   if [ ! -f "$T/kernel/kernel.macho" ]; then
+    mark "prelink 开始"
     say "prelink → kernel.macho"
     ./unixnu build prelink --os "$OS_PROFILE" 2>&1 | tail -8 || say "prelink 失败（见上）"
   fi
   if [ -f "$T/kernel/kernel.macho" ]; then
+    mark "kernel.macho 就绪"
     say "kernel.macho 就绪：$(ls -lh "$T/kernel/kernel.macho" | awk '{print $5}')"
   else
     say "kernel.macho 仍未生成，payload 会失败"
@@ -423,6 +441,7 @@ stage_kernel() {
 }
 
 stage_package() {
+  mark "打包开始"
   say "打 payload 与 boot.img"
   cd "$WORK/UniXNU"
   local T=$WORK/UniXNU/out/$DEVICE/$OS_PROFILE/$DEVICE
@@ -430,10 +449,12 @@ stage_package() {
   echo "== package（kernel → payload）"
   ./unixnu build package --os "$OS_PROFILE" --target RELEASE 2>&1 | tail -5 || true
 
+  mark "payload 开始"
   echo "== payload"
   ./unixnu build payload --os "$OS_PROFILE" \
     --trust-cache "out/ipsw/23F84/094-56106-108.dmg.aea.trustcache" 2>&1 | tail -5 || true
 
+  mark "bootimg 开始"
   echo "== bootimg"
   local UEFI_ARG=""
   [ -d "$WORK/uefi" ] && UEFI_ARG="--uefi $WORK/uefi"
