@@ -405,13 +405,23 @@ stage_kernel() {
 stage_package() {
   say "打 payload 与 boot.img"
   cd "$WORK/UniXNU"
-  ./unixnu build package --os "$OS_PROFILE" --target RELEASE || true
+  local T=$WORK/UniXNU/out/$DEVICE/$OS_PROFILE/$DEVICE
+
+  echo "== package（kernel → payload）"
+  ./unixnu build package --os "$OS_PROFILE" --target RELEASE 2>&1 | tail -5 || true
+
+  echo "== payload"
   ./unixnu build payload --os "$OS_PROFILE" \
-    --trust-cache "out/ipsw/23F84/094-56106-108.dmg.aea.trustcache" || \
-    say "payload 需要 Data 种子（见 RUNBOOK），可先用 .config.nodata 关掉 XNU_OWNER_DATA_MOUNT 再编一次"
+    --trust-cache "out/ipsw/23F84/094-56106-108.dmg.aea.trustcache" 2>&1 | tail -5 || true
+
+  echo "== bootimg"
   local UEFI_ARG=""
   [ -d "$WORK/uefi" ] && UEFI_ARG="--uefi $WORK/uefi"
-  ./unixnu bootimg --os "$OS_PROFILE" $UEFI_ARG || true
+  ./unixnu bootimg --os "$OS_PROFILE" $UEFI_ARG 2>&1 | tail -5 || true
+
+  say "产物清单"
+  find "$T" -maxdepth 3 \( -name 'kernel.macho' -o -name '*.img' -o -name 'payload.json' \
+        -o -name '*.im4p' -o -name '*.dmg' \) -printf '  %p (%s 字节)\n' 2>/dev/null | head -20
 }
 
 case "${1:-all}" in
