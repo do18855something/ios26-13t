@@ -246,7 +246,7 @@ build_stage = "kernel"
 build = ["build-arm-driver.py", "SoftwareAES"]
 outputs = ["build/software-aes/libSoftwareAES.a"]
 legacy_name = "NativeAES"
-legacy_outputs = { "build/native-aes/libNativeAES.a" = "build/software-aes/libSoftwareAES.a" }
+legacy_outputs = { "build/native-a-e-s/libNativeAES.a" = "build/software-aes/libSoftwareAES.a" }
 
 [[component]]
 id = "AppleKeyStoreState"
@@ -606,7 +606,7 @@ revision = "c888efd3ce1b817d13f28783a77cf689cb2255c9"
 build_stage = "kernel"
 source_files = ["NativeAES.cpp", "OriginalAESABI.h"]
 build = ["build-arm-driver.py", "NativeAES"]
-outputs = ["build/native-a-e-s/libNativeAES.a"]
+outputs = ["build/native-aes/libNativeAES.a"]
 dependencies = []
 
 [[component]]
