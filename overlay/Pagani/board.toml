@@ -29,7 +29,6 @@ archives = [
   "component:NativeVirtioBlock",
   "component:NativeRamBlock",
   "component:ShengPlatformPower",
-  "component:ShengUfs",
   "component:NativeMobileDisplay"
 ]
 
@@ -194,7 +193,6 @@ archives = [
   "component:NativeVirtioBlock",
   "component:NativeRamBlock",
   "component:ShengPlatformPower",
-  "component:ShengUfs",
   "component:NativeMobileDisplay",
   "component:PaganiArmDTPlatform",
   "component:BootProgress",
@@ -212,7 +210,7 @@ patch_series = [
 # 26 第一轮：只保留能编、且在 archives 里出现的组件。QcomGeniSpi 本机没有源码，
 # BootProgress/PaganiInput/PaganiPanel/Stage7Probe 等 17 时代外设驱动先不选。
 include = ["NativeAES", "NativeUfs", "NativeVirtioBlock", "NativeRamBlock",
-           "PaganiArmCpu", "PaganiDarwinBoot", "ShengPlatformPower", "ShengUfs",
+           "PaganiArmCpu", "PaganiDarwinBoot", "ShengPlatformPower",
            "NativePrelink", "PaganiVerifiedRoot", "Sm8750Platform", "NativeMobileDisplay",
            "BootProgress", "PaganiArmDTPlatform", "Adreno830", "AdrenoPM4", "AdrenoFirmware", "ArmSmmu4K", "AirNir"]
 
