@@ -1,0 +1,20 @@
+--- a/bsd/kern/kern_exec.c
++++ b/bsd/kern/kern_exec.c
+@@ -9076,3 +9076,17 @@
+     CTLTYPE_INT | CTLFLAG_RD | CTLFLAG_LOCKED,
+     0, 0, sysctl_is_mte_enabled, "I", "Return whether MTE is enabled");
+ #endif /* HAS_MTE && (DEBUG || DEVELOPMENT) */
++
++/*
++ * Pagani 链接兜底（iOS 26 移植）：这些符号由 NativeRamBlock / PaganiVerifiedRoot /
++ * ShengPlatformPower / corecrypto 归档或组件提供；归档缺失时用弱定义，强实现存在时自动让位。
++ */
++__attribute__((weak)) void native_verified_root_probe(void) { }
++__attribute__((weak)) void sheng_pmgr_run(void) { }
++__attribute__((weak)) int  native_ram_block_volume_seed = 0;
++__attribute__((weak)) int  native_verified_block_manifest_sha384 = 0;
++__attribute__((weak)) int  native_verified_block_root_authorized = 0;
++__attribute__((weak)) int  native_verified_block_volume_device = 0;
++struct kmod_info;
++__attribute__((weak)) struct kmod_info *source_corecrypto14_original(void) { return (struct kmod_info *)0; }
++__attribute__((weak)) int source_corecrypto14_start_once = 0;
