@@ -593,8 +593,8 @@ repository = "https://github.com/IssacL04/UniXNU-Pagani-Drivers.git"
 revision = "c888efd3ce1b817d13f28783a77cf689cb2255c9"
 build_stage = "kernel"
 source_files = ["BootProgress.c", "CpuClock.h", "CrashTrace.h", "Entry.S", "FrameRate.h", "GunyahWdog.c", "GunyahWdog.h", "PeripheralStatus.h", "RamoopsLog.c", "RamoopsLog.h", "StallProbe.h", "UfsLog.c", "UfsLog.h"]
-build = []
-outputs = []
+build = ["build-boot-progress.py", "BootProgress"]
+outputs = ["build/boot-progress/libBootProgress.a"]
 dependencies = []
 
 [[component]]
@@ -701,8 +701,8 @@ repository = "https://github.com/IssacL04/UniXNU-Pagani-Drivers.git"
 revision = "c888efd3ce1b817d13f28783a77cf689cb2255c9"
 build_stage = "kernel"
 source_files = ["ArmDTPlatform.cpp", "PlatformHalt.h", "PlatformRtc.h"]
-build = []
-outputs = []
+build = ["build-arm-platform.py", "PaganiArmDTPlatform"]
+outputs = ["build/pagani-arm-dt-platform/libPaganiArmDTPlatform.a"]
 dependencies = []
 
 [[component]]
