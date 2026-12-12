@@ -215,7 +215,15 @@ def main():
                  if 'IOBlockStorageDevice' in n]
     log(f'{COMPONENT}.o 里 IOBlockStorageDevice 导入: {len(undefined)} 个')
 
-    image = np.macho(data)
+    # 26 的 kernelcache 是 arm64e（subtype=2），native_prelink 只认 subtype=0；
+    # 解析只用到 load command，先把头里的 subtype 抹平成 0 再解析即可。
+    _raw = bytearray(data)
+    try:
+        image = np.macho(bytes(_raw))
+    except ValueError:
+        struct.pack_into('<I', _raw, 8, 0)
+        image = np.macho(bytes(_raw))
+        log('kernelcache 是 arm64e，已按 arm64 头解析')
     methods = reference_methods()
     kext_addr = locate_kext(data, image)
     log(f'IOStorageFamily 加载地址: {kext_addr and hex(kext_addr)}')
