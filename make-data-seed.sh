@@ -72,12 +72,25 @@ cd ipsw
 unzip -o -q restore.ipsw '*.dmg*' 2>/dev/null || unzip -o restore.ipsw | grep -E '\.dmg' | head
 ls -lh *.dmg* 2>/dev/null | head -10
 
+say "取 AEA 密钥（aeota: get_key.py）"
+python3 -m pip install --quiet requests pyhpke 2>/dev/null || pip3 install --quiet requests pyhpke 2>/dev/null || true
+if [ ! -f /tmp/aeota/get_key.py ]; then
+  git clone --depth 1 https://github.com/dhinakg/aeota.git /tmp/aeota 2>/dev/null || true
+fi
+[ -f /tmp/aeota/get_key.py ] || die "拿不到 aeota/get_key.py"
+
 say "aea 解密（关键一步）"
 for f in *.dmg.aea; do
   [ -f "$f" ] || continue
   out="${f%.aea}"
   echo "  $f -> $out"
-  aea decrypt -i "$f" -o "$out" 2>&1 | tail -4
+  K=$(python3 /tmp/aeota/get_key.py "$f" 2>/dev/null | tail -1)
+  case "$K" in
+    ''|*Error*|*error*) echo "    !! 取密钥失败：$K"; continue;;
+  esac
+  rm -f "$out"
+  aea decrypt -i "$f" -o "$out" -key-value "base64:$K" 2>&1 | tail -3
+  [ -s "$out" ] && echo "    OK $(ls -lh "$out" | awk '{print $5}')" || echo "    !! 解出来是空文件"
 done
 ls -lh *.dmg 2>/dev/null | head -10 || echo "  没有解出 .dmg"
 
@@ -89,13 +102,21 @@ SYSO=$(ls *SystemOS*.dmg 2>/dev/null | head -1)
 echo "  SRC=$SRC"; echo "  SYSO=$SYSO"
 
 cd "$WORK/Pagani"
+SEEDDIR="$OUTDIR/seed"
+rm -rf "$SEEDDIR"; mkdir -p "$SEEDDIR"
 sudo python3 scripts/prepare-ram-data.py \
   --tree "$DEVOUT/tree" --source "$WORK/UniXNU/ipsw/$SRC" --systemos "$WORK/UniXNU/ipsw/$SYSO" \
-  --output "$OUTDIR" --config "$DEVOUT/.config" 2>&1 | tail -30
+  --output "$SEEDDIR" --config "$DEVOUT/.config" 2>&1 | tail -30
+[ -f "$SEEDDIR/Data.img" ] && cp -f "$SEEDDIR/Data.img" "$OUTDIR/Data.img" || true
+[ -f "$SEEDDIR/seed.json" ] && cp -f "$SEEDDIR/seed.json" "$OUTDIR/seed.json" || true
 
 say "完成"
 ls -lh "$OUTDIR" 2>/dev/null | head
 echo "日志：$OUTDIR/build.log"
+if [ ! -f "$OUTDIR/Data.img" ] || [ ! -f "$OUTDIR/seed.json" ]; then
+  echo "!! 没生成 Data.img / seed.json，见上面的日志"
+  exit 1
+fi
 echo
 echo "把 Data.img 和 seed.json 拷回手机："
 echo "  scp $OUTDIR/Data.img $OUTDIR/seed.json 手机:/root/workspace/unixnu-port/Pagani/.cache/firmware/"
