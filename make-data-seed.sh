@@ -96,20 +96,6 @@ ls -lh *.dmg 2>/dev/null | head -10 || echo "  没有解出 .dmg"
 
 say "挂载并生成 Data 种子"
 # prepare-ram-data.py 会校验输入 sha256，按固定哈希挑文件（不靠文件名）
-PIN_OS=3f99b859c9728379110b66657c7b15285bcb1925ad8b5726542e2cdcf8b1028d
-PIN_SYS=b4908cde41d23e6bc05e6af51a2c9eeb00cf0f863a6a18b1600c96a3fd70414f
-SRC=""; SYSO=""
-for f in *.dmg; do
-  [ -f "$f" ] || continue
-  h=$(shasum -a 256 "$f" | awk '{print $1}')
-  echo "  $f  $h"
-  [ "$h" = "$PIN_OS" ] && SRC="$f"
-  [ "$h" = "$PIN_SYS" ] && SYSO="$f"
-done
-[ -n "$SRC" ] || die "没找到 OS 输入"
-[ -n "$SYSO" ] || die "没找到 SystemOS 输入"
-echo "  SRC=$SRC"; echo "  SYSO=$SYSO"
-
 say "按内容识别 OS / SystemOS"
 probe() {  # probe <dmg> → 打印特征
   M=$(mktemp -d)
