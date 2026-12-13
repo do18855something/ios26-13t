@@ -1,0 +1,19 @@
+# Codemagic：免费 500 分钟/月，含 M1 macOS
+# 用法：codemagic.io → 用 GitHub 登录 → 添加本仓库 → 选此配置 → Start build
+workflows:
+  data-seed:
+    name: Data Seed (iOS 26)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    scripts:
+      - name: 环境
+        script: |
+          sw_vers
+          for t in aea hdiutil diskutil python3 git; do printf '%-9s %s\n' "$t" "$(command -v $t || echo 缺失)"; done
+      - name: 生成 Data 种子
+        script: |
+          chmod +x make-data-seed.sh
+          bash make-data-seed.sh
+    artifacts:
+      - data-seed/Data.img
+      - data-seed/seed.json
