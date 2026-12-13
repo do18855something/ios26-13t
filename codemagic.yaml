@@ -17,3 +17,4 @@ workflows:
     artifacts:
       - data-seed/Data.img
       - data-seed/seed.json
+      - data-seed/build.log
