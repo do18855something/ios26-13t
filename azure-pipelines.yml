@@ -1,0 +1,45 @@
+# Azure Pipelines：免费 macOS 托管机（公共项目 1800 分钟/月）
+# 用法：Azure DevOps → 新建 Pipeline → 选本仓库 → 选此文件 → Run
+trigger: none
+pr: none
+
+pool:
+  vmImage: 'macOS-14'
+
+steps:
+  - checkout: self
+
+  - script: |
+      sw_vers
+      for t in aea hdiutil diskutil python3 git sudo xcrun; do printf '%-9s %s\n' "$t" "$(command -v $t || echo 缺失)"; done
+    displayName: '环境检查'
+
+  - script: |
+      mkdir -p work
+      git clone --depth 1 https://github.com/UniXNU/UniXNU.git work/UniXNU
+      git clone --depth 1 https://github.com/IssacL04/UniXNU-Pagani_SM8750.git work/Pagani
+      git clone --depth 1 https://github.com/IssacL04/UniXNU-Pagani-Drivers.git work/drivers || true
+      mkdir -p work/Pagani/modules
+      [ -d work/drivers/.git ] && cp -a work/drivers work/Pagani/modules/Pagani
+      cp -a overlay/Pagani/. work/Pagani/ 2>/dev/null || true
+      cp -a overlay/UniXNU/. work/UniXNU/ 2>/dev/null || true
+      rm -f work/Pagani/.gitmodules
+    displayName: '拉仓库 + overlay'
+
+  - script: |
+      cd work/UniXNU
+      ./unixnu defconfig oneplus13t_defconfig -D ../Pagani --os ipados-26.5.2-23F84
+      ./unixnu tree --os ipados-26.5.2-23F84
+      find out -maxdepth 4 -name tree -type d
+    displayName: 'defconfig + tree'
+
+  - script: |
+      bash make-data-seed.sh
+    displayName: '生成 Data 种子'
+    env:
+      WORK: $(Build.SourcesDirectory)/work
+      OUTDIR: $(Build.SourcesDirectory)/data-seed
+
+  - publish: data-seed
+    artifact: data-seed
+    condition: always()
