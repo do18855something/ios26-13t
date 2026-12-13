@@ -95,15 +95,24 @@ done
 ls -lh *.dmg 2>/dev/null | head -10 || echo "  没有解出 .dmg"
 
 say "挂载并生成 Data 种子"
-SRC=$(ls *.dmg 2>/dev/null | grep -vi systemos | head -1)
-SYSO=$(ls *SystemOS*.dmg 2>/dev/null | head -1)
-[ -n "$SRC" ] || die "没有 OS dmg（aea 解密可能失败了）"
-[ -n "$SYSO" ] || SYSO="$SRC"
+# prepare-ram-data.py 会校验输入 sha256，按固定哈希挑文件（不靠文件名）
+PIN_OS=3f99b859c9728379110b66657c7b15285bcb1925ad8b5726542e2cdcf8b1028d
+PIN_SYS=b4908cde41d23e6bc05e6af51a2c9eeb00cf0f863a6a18b1600c96a3fd70414f
+SRC=""; SYSO=""
+for f in *.dmg; do
+  [ -f "$f" ] || continue
+  h=$(shasum -a 256 "$f" | awk '{print $1}')
+  echo "  $f  $h"
+  [ "$h" = "$PIN_OS" ] && SRC="$f"
+  [ "$h" = "$PIN_SYS" ] && SYSO="$f"
+done
+[ -n "$SRC" ] || die "没找到 OS 输入（sha256 不匹配 $PIN_OS）"
+[ -n "$SYSO" ] || die "没找到 SystemOS 输入（sha256 不匹配 $PIN_SYS）"
 echo "  SRC=$SRC"; echo "  SYSO=$SYSO"
 
 cd "$WORK/Pagani"
 SEEDDIR="$OUTDIR/seed"
-rm -rf "$SEEDDIR"; mkdir -p "$SEEDDIR"
+rm -rf "$SEEDDIR"   # 该脚本要求输出目录不存在
 sudo python3 scripts/prepare-ram-data.py \
   --tree "$DEVOUT/tree" --source "$WORK/UniXNU/ipsw/$SRC" --systemos "$WORK/UniXNU/ipsw/$SYSO" \
   --output "$SEEDDIR" --config "$DEVOUT/.config" 2>&1 | tail -30
