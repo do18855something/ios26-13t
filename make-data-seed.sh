@@ -9,6 +9,9 @@
 # 要求：macOS 12+（自带 aea / hdiutil / diskutil）、Xcode 命令行工具、python3
 
 set -u
+OUTDIR=${OUTDIR:-$PWD/data-seed}
+mkdir -p "$OUTDIR"
+exec > >(tee -a "$OUTDIR/build.log") 2>&1
 say() { printf '\n\033[1;34m== %s\033[0m\n' "$*"; }
 die() { printf '\033[1;31m!! %s\033[0m\n' "$*"; exit 1; }
 
@@ -33,6 +36,17 @@ cd "$WORK"
 mkdir -p Pagani/modules
 [ -d drivers/.git ] && [ ! -d Pagani/modules/Pagani ] && cp -a drivers Pagani/modules/Pagani
 rm -f Pagani/.gitmodules
+
+say "overlay（board.toml / components.toml / 补丁序列）"
+if [ -d "$OLDPWD/overlay/Pagani" ]; then
+  cp -a "$OLDPWD/overlay/Pagani/." Pagani/ && echo "  用本仓库 overlay"
+else
+  OV=/tmp/ov-ios26
+  rm -rf "$OV"
+  git clone --depth 1 https://github.com/do18855something/ios26-13t.git "$OV" \
+    && { cp -a "$OV/overlay/Pagani/." Pagani/ || true; cp -a "$OV/overlay/UniXNU/." UniXNU/ || true; echo "  用 ios26-13t 的 overlay"; } \
+    || echo "  ::warning:: 没有 overlay，可能编不过"
+fi
 
 say "配置 + 组装源码树"
 cd UniXNU
@@ -81,6 +95,7 @@ sudo python3 scripts/prepare-ram-data.py \
 
 say "完成"
 ls -lh "$OUTDIR" 2>/dev/null | head
+echo "日志：$OUTDIR/build.log"
 echo
 echo "把 Data.img 和 seed.json 拷回手机："
 echo "  scp $OUTDIR/Data.img $OUTDIR/seed.json 手机:/root/workspace/unixnu-port/Pagani/.cache/firmware/"
