@@ -129,7 +129,13 @@ t = p.read_text()
 t = re.sub(r"if hashlib\.file_digest\(stream, 'sha256'\)\.hexdigest\(\) != '[0-9a-f]{64}':\n\s+raise ValueError\('(OS|SystemOS) input hash mismatch'\)",
            lambda m: f"pass  # hash check relaxed for iOS 26 ({m.group(1)})", t)
 p.write_text(t)
-print('  hash 校验已放宽')
+# iOS 26 的 SystemOS 里没有 macOS 那套 dyld 缓存名，跳过 userspace 兼容校验
+t = p.read_text()
+if 'def verify_userspace_compat' in t and 'bring-up: skip' not in t:
+    t = t.replace('def verify_userspace_compat(original, system):',
+                  "def verify_userspace_compat(original, system):\n    print('  bring-up: skip userspace compat check')\n    return")
+    p.write_text(t)
+print('  hash 校验已放宽 + userspace 校验已跳过')
 PYPATCH
 SEEDDIR="$OUTDIR/seed"
 rm -rf "$SEEDDIR"   # 该脚本要求输出目录不存在
