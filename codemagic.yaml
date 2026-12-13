@@ -18,3 +18,4 @@ workflows:
       - data-seed/Data.img
       - data-seed/seed.json
       - data-seed/build.log
+      - data-seed/seed/*
